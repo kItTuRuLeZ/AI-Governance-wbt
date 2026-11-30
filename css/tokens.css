@@ -1,0 +1,76 @@
+/* Auto-generated from design-system/tokens.json */
+:root,
+[data-theme="light"] {
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --surface: #f6f4ef;
+  --surface-raised: #ffffff;
+  --surface-sunken: #ece9e2;
+  --line: #d9d4c9;
+  --line-strong: #8a8578;
+  --ink: #1c2129;
+  --ink-muted: #5a5f68;
+  --charter: #1f5c4a;
+  --charter-hover: #17483a;
+  --on-charter: #ffffff;
+  --charter-soft: #e3eee8;
+  --brass: #7d5a12;
+  --on-brass: #ffffff;
+  --brass-soft: #f5ecd8;
+  --correct: #155e85;
+  --correct-soft: #e0ecf3;
+  --incorrect: #a8231c;
+  --incorrect-soft: #f8e1df;
+  --focus: #0b57d0;
+  --risk-minimal: #d3e4da;
+  --risk-limited: #efd08a;
+  --risk-high: #b04a17;
+  --risk-unacceptable: #6e1423;
+  --on-risk-light: #1c2129;
+  --on-risk-dark: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(28,33,41,0.08);
+  --shadow-md: 0 6px 20px rgba(28,33,41,0.10);
+}
+
+[data-theme="dark"] {
+  --surface: #11151b;
+  --surface-raised: #1a1f27;
+  --surface-sunken: #0b0e12;
+  --line: #2c333d;
+  --line-strong: #6b7480;
+  --ink: #eceae4;
+  --ink-muted: #a3a9b2;
+  --charter: #6cc4a1;
+  --charter-hover: #86d3b4;
+  --on-charter: #0b1f18;
+  --charter-soft: #183229;
+  --brass: #e0b45a;
+  --on-brass: #2a1d04;
+  --brass-soft: #33280f;
+  --correct: #6bb6de;
+  --correct-soft: #14293a;
+  --incorrect: #f2827a;
+  --incorrect-soft: #3a1a19;
+  --focus: #8ab4ff;
+  --risk-minimal: #d3e4da;
+  --risk-limited: #efd08a;
+  --risk-high: #b04a17;
+  --risk-unacceptable: #8e1c30;
+  --on-risk-light: #1c2129;
+  --on-risk-dark: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.55);
+}
