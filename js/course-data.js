@@ -242,48 +242,50 @@
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 1 · Welcome (1 min)',
             title: 'Using AI the Aptara Way',
-            lead: 'Watch the short introduction below, then review the four learning objectives for this course.'
+            lead: 'Watch the short introduction, then review the four learning objectives for this course.'
           }),
-          h(ctx.L2.VideoPlaceholder, {
-            slotId: 'wistia-video-1',
-            embedUrl: 'https://fast.wistia.net/embed/iframe/27btnu391w',
-            externalUrl: 'https://aptaracorp.wistia.com/s/9ld93l230k1dkfg',
-            title: 'Introduction: Why AI Governance Matters',
-            meta: '47 seconds · Policy Section 1',
-            segments: [
-              {
-                visual: 'Learner at a desk with an AI chat open. Icons float up: client logo, padlock, learner profile, checkmark.',
-                narration: 'Welcome. AI can help us design better training, faster. But it also touches things we must protect: our clients\' confidential material, learners\' personal data, and the accuracy of what we deliver.'
-              },
-              {
-                visual: 'Policy cover appears, then the Aptara logo.',
-                narration: 'That is why Aptara eLearning has an AI Governance Policy. This short course shows you how to apply it in your everyday work.'
-              },
-              {
-                visual: 'Green, Amber and Red circles appear, then a tool icon, a Project folder, a warning flag.',
-                narration: 'In about twenty-five minutes, you will learn how to sort any AI use into Green, Amber or Red; which tools you can use, and which are switched off; how to handle client material safely; and what to do when something goes wrong.'
-              },
-              {
-                visual: 'Quiz icon, then "Let\'s start".',
-                narration: 'There is a short assessment at the end. Let\'s get started.'
-              }
-            ]
-          }),
-          h('section', { className: 'ag-objectives-card', 'aria-label': 'Learning objectives' },
-            h('span', { className: 'ag-eyebrow' }, 'Learning objectives'),
-            h('h2', { className: 'ag-h3', style: { margin: 0 } }, 'By the end of this course, you will be able to:'),
-            h('ul', { className: 'ag-objectives-list' },
-              [
-                'Sort any AI use case and data type into Green, Amber or Red',
-                'Choose approved AI tools and recognise features that are switched off',
-                'Protect client confidential material and learner personal data',
-                'Review, disclose and report AI issues or incidents correctly'
-              ].map(function (obj, idx) {
-                return h('li', { key: idx, className: 'ag-objectives-item' },
-                  h('span', { className: 'ag-objectives-num' }, String(idx + 1)),
-                  h('span', null, obj)
-                );
-              })
+          h('div', { className: 'ag-welcome-grid' },
+            h(ctx.L2.VideoPlaceholder, {
+              slotId: 'wistia-video-1',
+              embedUrl: 'https://fast.wistia.net/embed/iframe/27btnu391w',
+              externalUrl: 'https://aptaracorp.wistia.com/s/9ld93l230k1dkfg',
+              title: 'Introduction: Why AI Governance Matters',
+              meta: '47 seconds · Policy Section 1',
+              segments: [
+                {
+                  visual: 'Learner at a desk with an AI chat open. Icons float up: client logo, padlock, learner profile, checkmark.',
+                  narration: 'Welcome. AI can help us design better training, faster. But it also touches things we must protect: our clients\' confidential material, learners\' personal data, and the accuracy of what we deliver.'
+                },
+                {
+                  visual: 'Policy cover appears, then the Aptara logo.',
+                  narration: 'That is why Aptara eLearning has an AI Governance Policy. This short course shows you how to apply it in your everyday work.'
+                },
+                {
+                  visual: 'Green, Amber and Red circles appear, then a tool icon, a Project folder, a warning flag.',
+                  narration: 'In about twenty-five minutes, you will learn how to sort any AI use into Green, Amber or Red; which tools you can use, and which are switched off; how to handle client material safely; and what to do when something goes wrong.'
+                },
+                {
+                  visual: 'Quiz icon, then "Let\'s start".',
+                  narration: 'There is a short assessment at the end. Let\'s get started.'
+                }
+              ]
+            }),
+            h('section', { className: 'ag-objectives-card', 'aria-label': 'Learning objectives' },
+              h('span', { className: 'ag-eyebrow' }, 'Learning objectives'),
+              h('h2', { className: 'ag-h3', style: { margin: 0 } }, 'By the end of this course, you will be able to:'),
+              h('ul', { className: 'ag-objectives-list' },
+                [
+                  'Sort any AI use case and data type into Green, Amber or Red',
+                  'Choose approved AI tools and recognise features that are switched off',
+                  'Protect client confidential material and learner personal data',
+                  'Review, disclose and report AI issues or incidents correctly'
+                ].map(function (obj, idx) {
+                  return h('li', { key: idx, className: 'ag-objectives-item' },
+                    h('span', { className: 'ag-objectives-num' }, String(idx + 1)),
+                    h('span', null, obj)
+                  );
+                })
+              )
             )
           )
         );
@@ -303,21 +305,31 @@
             lead: 'The policy helps teams use AI to work faster and better while protecting client IP, learner data, content accuracy and Aptara\'s reputation.'
           }),
           h('div', { className: 'ag-split' },
-            h('div', { className: 'ag-split-aside' },
-              h(G.Callout, { tone: 'info', title: 'Who it covers' },
-                'All employees, contractors and freelancers who use AI in company work. Vendors confirm they have read the policy (Section 16). Refresher at each major revision and at least annually.'
+            h('section', { className: 'ag-ref-panel', 'aria-label': 'Policy scope and overlap' },
+              h('div', { className: 'ag-ref-section' },
+                h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'user', size: 16 }), 'Who it covers'),
+                h('p', { className: 'ag-ref-text' },
+                  'All employees, contractors and freelancers who use AI in company work. Vendors confirm they have read the policy (Section 16). Refresher at each major revision and at least annually.'
+                )
               ),
-              h(G.Callout, { tone: 'info', title: 'What it covers' },
-                'All AI use in company work—company-bought or personally adopted, in the cloud, in an app or inside another tool (generative content, translation, learning platforms, research, summaries, PM, coding, QA).'
+              h('div', { className: 'ag-ref-section' },
+                h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'book', size: 16 }), 'What it covers'),
+                h('p', { className: 'ag-ref-text' },
+                  'All AI use in company work—company-bought or personally adopted, in the cloud, in an app or inside another tool (generative content, translation, learning platforms, research, summaries, PM, coding, QA).'
+                )
               ),
-              h(G.Callout, { tone: 'warn', title: 'Security policy overlap' },
-                'Sits alongside APT-ISMS-IT-47 and APT-ISMS-IT-32. Where rules overlap, the stricter rule always applies.'
+              h('div', { className: 'ag-ref-section' },
+                h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'shield', size: 16 }), 'Security policy overlap'),
+                h('p', { className: 'ag-ref-text' },
+                  'Sits alongside APT-ISMS-IT-47 and APT-ISMS-IT-32. Where rules overlap, the stricter rule always applies.'
+                )
               )
             ),
             h('div', null,
               h('span', { className: 'ag-eyebrow' }, 'Interactive check · Flip each card'),
-              h('h2', { className: 'ag-h2', style: { margin: '4px 0 12px' } }, 'Is it covered by the policy?'),
+              h('h2', { className: 'ag-h2', style: { margin: '4px 0 10px' } }, 'Is it covered by the policy?'),
               h(ctx.L2.FlipCards, {
+                className: 'ag-flip-grid--2x2',
                 cards: [
                   {
                     frontLabel: 'Example 1',
@@ -592,11 +604,13 @@
               }
             ]
           }),
-          h(G.Callout, { tone: 'info', title: '3. Official 16-Question AI Risk Tiering Tool (Separate Workbook)' },
-            'For real project work, complete the separate official 16-question AI Risk Tiering Tool workbook (the Practice Simulator above is for learning only). ' +
-            '(1) Answer all 16 Yes / No / Not sure questions—any "Not sure" answer counts as Red. ' +
-            '(2) Review the result block showing your zone and whether an exception is possible. ' +
-            '(3) Follow the required action listed before starting work.'
+          h('div', { className: 'ag-official-bar' },
+            h('div', null,
+              h('strong', null, 'Official 16-Question AI Risk Tiering Tool (Separate Workbook): '),
+              h('span', { style: { color: 'var(--ink-muted)' } },
+                'For real project work, complete the separate 16-question workbook ("Not sure" = Red) and follow the required action before starting.'
+              )
+            )
           )
         );
       }
@@ -613,70 +627,76 @@
             lead: 'Each zone triggers a clear governance path. Exceptions to Red require prior approval under Section 19—and four rules can never be excepted.'
           }),
           h('div', { className: 'ag-grid-3' },
-            h('div', { className: 'ag-zone-card ag-zone-card--green' },
+            h('div', { className: 'ag-zone-card ag-zone-card--green', style: { padding: '14px 16px', gap: '8px' } },
               h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'If Green'),
-              h('p', { style: { margin: 0, fontSize: '15px', lineHeight: '22px' } },
-                'Confirm with the Business Owner, check the tool is approved, tell your team lead, and register it in the AI Inventory. If it uses internal business information or influences client deliverables, a documented assessment and IT / Information Security review are also needed.'
+              h('p', { style: { margin: 0, fontSize: '14px', lineHeight: '20px' } },
+                'Confirm with the Business Owner, check the tool is approved, tell your team lead, and register in the AI Inventory. Internal business info or deliverable influence also needs a documented assessment and IT / InfoSec review.'
               )
             ),
-            h('div', { className: 'ag-zone-card ag-zone-card--amber' },
+            h('div', { className: 'ag-zone-card ag-zone-card--amber', style: { padding: '14px 16px', gap: '8px' } },
               h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, 'If Amber'),
-              h('p', { style: { margin: 0, fontSize: '15px', lineHeight: '22px' } },
-                'Obtain AI Review Group approval, documented human sign-off, final approval by the designated authority, and record a Use Case Log entry. Draft client deliverables are Amber only if authorised and recorded in the Client AI-Permission Register; otherwise they are Red.'
+              h('p', { style: { margin: 0, fontSize: '14px', lineHeight: '20px' } },
+                'Obtain AI Review Group approval, documented human sign-off, designated authority approval, and a Use Case Log entry. Draft client deliverables are Amber only if authorised and recorded in the Client AI-Permission Register.'
               )
             ),
-            h('div', { className: 'ag-zone-card ag-zone-card--red' },
+            h('div', { className: 'ag-zone-card ag-zone-card--red', style: { padding: '14px 16px', gap: '8px' } },
               h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'If Red'),
-              h('p', { style: { margin: 0, fontSize: '15px', lineHeight: '22px' } },
+              h('p', { style: { margin: 0, fontSize: '14px', lineHeight: '20px' } },
                 'Stop immediately and ask the AI Review Group for an alternative. Any exception under Section 19 must be approved before the activity starts.'
               )
             )
           ),
-          h(G.Callout, { tone: 'danger', title: 'Four things that can NEVER be excepted (Section 19)' },
-            '1. Breaking the law or a binding client or contract requirement. ' +
-            '2. Client confidential content in a public, free, personal or unapproved tool. ' +
-            '3. Credentials, API keys or secrets in any AI tool. ' +
-            '4. A real person\'s voice or likeness without documented, written consent.'
-          ),
-          h('div', null,
-            h('span', { className: 'ag-eyebrow' }, 'Case comparison · Select each tab'),
-            h('h2', { className: 'ag-h2', style: { margin: '4px 0 12px' } }, 'Classify these three cases')
-          ),
-          h(ctx.L2.Tabs, {
-            label: 'Three classification cases',
-            items: [
-              {
-                label: 'Case A: Brainstorm titles',
-                body: h('div', null,
-                  h('span', { className: 'ag-zone-pill ag-zone-pill--green', style: { marginBottom: '10px' } }, 'Green'),
-                  h('p', { style: { margin: '8px 0 0' } },
-                    h('strong', null, '"Brainstorm course titles in Claude Enterprise": '),
-                    'The tool is approved, no client confidential or Red-zone data is entered, and a human reviews the ideas. Confirm with your Business Owner, tell your team lead and log in the AI Inventory.'
-                  )
-                )
-              },
-              {
-                label: 'Case B: Cleared SME quiz',
-                body: h('div', null,
-                  h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '10px' } }, 'Amber'),
-                  h('p', { style: { margin: '8px 0 0' } },
-                    h('strong', null, '"Generate quiz questions from a cleared client\'s SME deck": '),
-                    'Touches cleared-client confidential material and contributes to a deliverable. Requires a dedicated client Project, AI Review Group approval, SME validation, documented sign-off, designated authority approval and a Use Case Log entry.'
-                  )
-                )
-              },
-              {
-                label: 'Case C: Free chatbot',
-                body: h('div', null,
-                  h('span', { className: 'ag-zone-pill ag-zone-pill--red', style: { marginBottom: '10px' } }, 'Red · No exception'),
-                  h('p', { style: { margin: '8px 0 0' } },
-                    h('strong', null, '"Paste the same SME deck into a free chatbot": '),
-                    'Client confidential content in a public, free, personal or unapproved tool is Red and can never be excepted. If this has already happened, report it as an incident within 24 hours.'
-                  )
-                )
-              }
-            ]
-          })
+          h('div', { className: 'ag-grid-2', style: { alignItems: 'start' } },
+            h('section', { className: 'ag-ref-panel', style: { borderLeft: '4px solid var(--incorrect)' } },
+              h('span', { className: 'ag-eyebrow', style: { color: 'var(--incorrect)' } }, 'Section 19 · Zero-exception rules'),
+              h('h2', { className: 'ag-h3', style: { margin: 0 } }, 'Four things that can NEVER be excepted'),
+              h('ul', { className: 'ag-zone-list' },
+                h('li', null, 'Breaking the law or a binding client or contract requirement.'),
+                h('li', null, 'Client confidential content in a public, free, personal or unapproved tool.'),
+                h('li', null, 'Credentials, API keys or secrets in any AI tool.'),
+                h('li', null, 'A real person\'s voice or likeness without documented, written consent.')
+              )
+            ),
+            h('div', null,
+              h('span', { className: 'ag-eyebrow' }, 'Case comparison · Select each tab'),
+              h('h2', { className: 'ag-h3', style: { margin: '4px 0 8px' } }, 'Classify these three cases'),
+              h(ctx.L2.Tabs, {
+                label: 'Three classification cases',
+                items: [
+                  {
+                    label: 'Case A: Brainstorm titles',
+                    body: h('div', null,
+                      h('span', { className: 'ag-zone-pill ag-zone-pill--green', style: { marginBottom: '8px' } }, 'Green'),
+                      h('p', { style: { margin: '6px 0 0', fontSize: '15px', lineHeight: '22px' } },
+                        h('strong', null, '"Brainstorm course titles in Claude Enterprise": '),
+                        'The tool is approved, no client confidential or Red-zone data is entered, and a human reviews the ideas. Confirm with your Business Owner, tell your team lead and log in the AI Inventory.'
+                      )
+                    )
+                  },
+                  {
+                    label: 'Case B: Cleared SME quiz',
+                    body: h('div', null,
+                      h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '8px' } }, 'Amber'),
+                      h('p', { style: { margin: '6px 0 0', fontSize: '15px', lineHeight: '22px' } },
+                        h('strong', null, '"Generate quiz questions from a cleared client\'s SME deck": '),
+                        'Touches cleared-client confidential material and contributes to a deliverable. Requires a dedicated client Project, AI Review Group approval, SME validation, documented sign-off, designated authority approval and a Use Case Log entry.'
+                      )
+                    )
+                  },
+                  {
+                    label: 'Case C: Free chatbot',
+                    body: h('div', null,
+                      h('span', { className: 'ag-zone-pill ag-zone-pill--red', style: { marginBottom: '8px' } }, 'Red · No exception'),
+                      h('p', { style: { margin: '6px 0 0', fontSize: '15px', lineHeight: '22px' } },
+                        h('strong', null, '"Paste the same SME deck into a free chatbot": '),
+                        'Client confidential content in a public, free, personal or unapproved tool is Red and can never be excepted. If this has already happened, report it as an incident within 24 hours.'
+                      )
+                    )
+                  }
+                ]
+              })
+            )
+          )
         );
       }
     },
@@ -694,18 +714,24 @@
             lead: 'Platform approval is not use-case approval. Every materially distinct use case must still be assessed.'
           }),
           h('div', { className: 'ag-split' },
-            h('div', { className: 'ag-split-aside', 'aria-label': 'G4: Tool landscape' },
-              h('div', { className: 'ag-zone-card ag-zone-card--green' },
-                h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'Approved (Enabled)'),
-                h('p', { style: { margin: 0, fontWeight: 600 } }, 'Claude Enterprise (Learning Design Services & Marketing):'),
+            h('section', { className: 'ag-ref-panel', 'aria-label': 'G4: Tool landscape' },
+              h('div', { className: 'ag-ref-section' },
+                h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' } },
+                  h('h2', { className: 'ag-ref-heading', style: { margin: 0 } }, 'Claude Enterprise (Approved)'),
+                  h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'Enabled')
+                ),
+                h('p', { className: 'ag-ref-text', style: { marginBottom: '6px' } }, 'Approved for Learning Design Services & Marketing (other teams must request access first):'),
                 h('ul', { className: 'ag-zone-list' },
                   h('li', null, 'Chat & Projects (dedicated per client)'),
                   h('li', null, 'File uploads with downloadable outputs'),
                   h('li', null, 'Web search (short, focused questions only)')
                 )
               ),
-              h('div', { className: 'ag-zone-card ag-zone-card--red' },
-                h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'Switched Off / Not Approved'),
+              h('div', { className: 'ag-ref-section' },
+                h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' } },
+                  h('h2', { className: 'ag-ref-heading', style: { margin: 0 } }, 'Switched Off / Not Approved'),
+                  h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'Blocked')
+                ),
                 h('ul', { className: 'ag-zone-list' },
                   h('li', null, 'Claude Code, scheduled tasks, Claude in Chrome, research mode'),
                   h('li', null, 'Excel & PowerPoint add-ins (pending review)'),
@@ -713,34 +739,52 @@
                   h('li', null, 'Personal/free accounts & public tools (ChatGPT, Gemini, Perplexity)')
                 )
               ),
-              h(G.Callout, { tone: 'info', title: 'Section 6.5 Change Request' },
-                'Ask your team lead to submit a change request for any new tool, feature or connector. Do not use it until approved.'
+              h('div', { className: 'ag-ref-section' },
+                h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'flag', size: 15 }), 'Section 6.5 Change Request'),
+                h('p', { className: 'ag-ref-text' },
+                  'Ask your team lead to submit a change request for any new tool, feature or connector. Do not use it until approved.'
+                )
               )
             ),
             h('div', null,
-              h('span', { className: 'ag-eyebrow' }, 'Interactive check · Select a tab'),
-              h('h2', { className: 'ag-h2', style: { margin: '4px 0 12px' } }, 'Can I use it?'),
-              h(ctx.L2.Tabs, {
-                label: 'Can I use it?',
-                items: [
+              h('span', { className: 'ag-eyebrow' }, 'Quick reference · 4 common scenarios'),
+              h('h2', { className: 'ag-h2', style: { margin: '4px 0 10px' } }, 'Can I use it?'),
+              h('div', { className: 'ag-tool-checks' },
+                [
                   {
-                    label: 'Claude Enterprise chat',
-                    body: h('p', { style: { margin: 0 } }, h('strong', null, 'Yes (for approved teams). '), 'Chat, Projects, file uploads and short focused web search are enabled for Learning Design Services and Marketing. Other teams must request access first.')
+                    name: 'Claude Enterprise chat',
+                    badge: 'Yes (approved teams)',
+                    tone: 'green',
+                    text: 'Chat, Projects, file uploads and short focused web search are enabled for Learning Design Services & Marketing. Other teams must request access first.'
                   },
                   {
-                    label: 'Claude in Chrome',
-                    body: h('p', { style: { margin: 0 } }, h('strong', null, 'No — switched off. '), 'Browser extensions and Claude in Chrome are disabled and not approved for use.')
+                    name: 'Claude in Chrome',
+                    badge: 'No · Switched off',
+                    tone: 'red',
+                    text: 'Browser extensions and Claude in Chrome are disabled and not approved for company work.'
                   },
                   {
-                    label: 'Personal Claude account',
-                    body: h('p', { style: { margin: 0 } }, h('strong', null, 'No — not permitted. '), 'Personal and free AI accounts are prohibited for company work unless an explicit prior written exception is granted by management and Information Security.')
+                    name: 'Personal Claude account',
+                    badge: 'No · Prohibited',
+                    tone: 'red',
+                    text: 'Personal and free AI accounts are not permitted unless a prior written exception is granted by management and Information Security.'
                   },
                   {
-                    label: 'A new connector',
-                    body: h('p', { style: { margin: 0 } }, h('strong', null, 'Only after a change request. '), 'Connectors such as Microsoft 365 or Google Analytics are switched off. Ask your team lead to submit a Section 6.5 change request and wait for approval.')
+                    name: 'A new connector',
+                    badge: 'After change request',
+                    tone: 'amber',
+                    text: 'Connectors such as M365 or Google Analytics are switched off. Ask your team lead to submit a Section 6.5 change request and wait for approval.'
                   }
-                ]
-              })
+                ].map(function (item, idx) {
+                  return h('article', { key: idx, className: 'ag-tool-check-card' },
+                    h('div', { className: 'ag-tool-check-head' },
+                      h('span', null, item.name),
+                      h('span', { className: 'ag-zone-pill ag-zone-pill--' + item.tone }, item.badge)
+                    ),
+                    h('p', { className: 'ag-ref-text' }, item.text)
+                  );
+                })
+              )
             )
           )
         );
@@ -917,50 +961,74 @@
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 8 · Policy Sections 15, 20 & 2.4 (2 min)',
             title: 'When something goes wrong',
-            lead: 'Report immediately—within 24 hours at the latest. Do not wait to confirm how serious an incident is.'
+            lead: 'Recognise suspected AI incidents early and escalate without waiting to confirm severity.'
           }),
-          h('div', { className: 'ag-split' },
-            h('div', { className: 'ag-split-aside' },
-              h(G.Callout, { tone: 'warn', title: 'Report immediately (deadline: within 24 hours)' },
-                'Notify all three: (1) your Team Lead, (2) the AI Governance Owner (Head of Operations, eLearning), and (3) Information Security.'
-              ),
-              h(G.Callout, { tone: 'danger', title: 'What counts as an incident?' },
-                'Client data in an unapproved tool; Red-zone data or a non-cleared client\'s material in any AI tool (without an approved exception); wrong or harmful AI content delivered to a client or learner; an IP or consent breach; a client complaint about undisclosed AI use; a compromised account; exposed credentials; or an unapproved feature or tool found in use.'
-              ),
-              h(G.Callout, { tone: 'info', title: 'Preserve evidence' },
-                'Do not delete chats or files yourself—IT Security preserves evidence first. Asking questions never leads to blame.'
-              )
+          h('section', { className: 'ag-incident-strip', 'aria-label': 'Immediate reporting instructions' },
+            h('div', null,
+              h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '6px' } }, 'Deadline: Within 24 hours'),
+              h('h2', { className: 'ag-h2', style: { margin: '4px 0' } }, 'Report immediately'),
+              h('p', { className: 'ag-ref-text' }, 'Notify all three approved roles at once—do not wait to see how serious it is.')
             ),
-            h(ctx.L2.TimelineStepper, {
-              label: 'G7: 24-hour incident response timeline',
-              steps: [
-                {
-                  label: 'Spot it (0h)',
-                  title: '1. Spot it — do not wait or delete',
-                  body: 'As soon as you suspect an incident, stop using the workflow. Do not delete chats or files yourself, because IT Security preserves evidence first.'
-                },
-                {
-                  label: 'Report (<24h)',
-                  title: '2. Report immediately, and always within 24 hours',
-                  body: 'Report to your team lead, the AI Governance Owner and Information Security. Do not wait to confirm how serious it is.'
-                },
-                {
-                  label: 'Contain',
-                  title: '3. Information Security leads containment',
-                  body: 'Information Security leads the technical investigation and containment.'
-                },
-                {
-                  label: 'Legal notice',
-                  title: '4. Legal decides on notification',
-                  body: 'Legal decides whether a client or regulator must be notified.'
-                },
-                {
-                  label: 'Learn',
-                  title: '5. Lessons learned & accountability',
-                  body: 'Misuse can lead to loss of AI access or disciplinary action up to termination—but asking questions never leads to blame.'
-                }
-              ]
-            })
+            h('div', { className: 'ag-incident-roles' },
+              h('div', { className: 'ag-role-chip' },
+                h('strong', null, '1. Team Lead'),
+                h('span', null, 'First-line escalation & team coordination')
+              ),
+              h('div', { className: 'ag-role-chip' },
+                h('strong', null, '2. AI Governance Owner'),
+                h('span', null, 'Head of Operations, eLearning')
+              ),
+              h('div', { className: 'ag-role-chip' },
+                h('strong', null, '3. Information Security'),
+                h('span', null, 'Leads containment & evidence preservation')
+              )
+            )
+          ),
+          h(ctx.L2.TimelineStepper, {
+            label: 'G7: 24-hour incident response timeline',
+            steps: [
+              {
+                label: 'Spot it (0h)',
+                title: '1. Spot it — pause the workflow',
+                body: 'As soon as you suspect an incident, stop using the workflow immediately.'
+              },
+              {
+                label: 'Report (<24h)',
+                title: '2. Report immediately (within 24 hours)',
+                body: 'Notify your Team Lead, the AI Governance Owner, and Information Security. Asking questions never leads to blame.'
+              },
+              {
+                label: 'Contain',
+                title: '3. Information Security leads containment',
+                body: 'Information Security leads the technical investigation, evidence preservation, and containment.'
+              },
+              {
+                label: 'Legal notice',
+                title: '4. Legal decides on notification',
+                body: 'Legal decides whether a client or regulator must be notified.'
+              },
+              {
+                label: 'Learn',
+                title: '5. Lessons learned & accountability',
+                body: 'Misuse can lead to loss of AI access or disciplinary action up to termination—but asking questions never leads to blame.'
+              }
+            ]
+          }),
+          h('section', { className: 'ag-ref-panel', 'aria-label': 'Incident examples and evidence preservation' },
+            h('div', { className: 'ag-grid-2' },
+              h('div', null,
+                h('h3', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'alertTriangle', size: 15 }), 'What counts as an incident?'),
+                h('p', { className: 'ag-ref-text' },
+                  'Client data in an unapproved tool; Red-zone data or a non-cleared client\'s material in any AI tool (without an approved exception); wrong or harmful AI content delivered to a client or learner; an IP or consent breach; a client complaint about undisclosed AI use; a compromised account; exposed credentials; or an unapproved feature or tool found in use.'
+                )
+              ),
+              h('div', null,
+                h('h3', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'shield', size: 15 }), 'Preserve evidence'),
+                h('p', { className: 'ag-ref-text' },
+                  'Do not delete chats or files yourself—IT Security preserves evidence first. Asking questions never leads to blame.'
+                )
+              )
+            )
           )
         );
       }
@@ -971,74 +1039,58 @@
       id: 's15-wrapup',
       topicId: 't9',
       type: 'content',
+      nextLabel: 'Start assessment',
       render: function (G, h, ctx) {
         return h(React.Fragment, null,
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 9 · Wrap-up (1 min)',
-            title: 'Key takeaways & quick reference card',
-            lead: 'Watch the course summary, download the one-page quick card, and note your key governance contacts before taking the assessment.'
+            title: 'Key takeaways & quick reference',
+            lead: 'Watch the 52-second recap, grab the one-page Quick Card, and review your reporting contacts before starting the assessment.'
           }),
-          h(ctx.L2.VideoPlaceholder, {
-            slotId: 'wistia-video-2',
-            embedUrl: 'https://fast.wistia.net/embed/iframe/7kn2o48z4d',
-            externalUrl: 'https://aptaracorp.wistia.com/s/8k88r0nlhgx9a9a',
-            title: 'Course Summary: Using AI Safely Every Day',
-            meta: '52 seconds · All policy sections',
-            segments: [
-              {
-                visual: 'Three questions on screen, one by one: Is the tool approved? What data is involved? Who will see the output?',
-                narration: 'Let\'s recap. Before you use AI, ask three things. Is the tool approved? What data is involved? Who will see the output?'
-              },
-              {
-                visual: 'Traffic-light graphic. Red pulses on "Not sure".',
-                narration: 'Remember the zones. Green is low risk. Amber needs approval and a named reviewer. Red is not allowed. If you are not sure, treat it as Red and ask.'
-              },
-              {
-                visual: 'Project folders labelled by client, with a lock.',
-                narration: 'Only use approved tools. Keep each client in its own Project. Do not enter credentials, personal data, or material from a client not cleared for AI.'
-              },
-              {
-                visual: 'Clock showing 24 hours, then a speech bubble.',
-                narration: 'Always review AI output before it moves on. Report any incident within 24 hours. Asking a question will never get you blamed. Better to be safe than sorry.'
-              }
-            ]
-          }),
-          h('div', { className: 'ag-quick-card' },
-            h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' } },
-              h('div', null,
-                h('span', { className: 'ag-eyebrow' }, 'Downloadable resource'),
-                h('h2', { className: 'ag-h2', style: { margin: '4px 0 0' } }, 'One-Page Quick Reference Card')
-              ),
-              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
-                h(G.Button, { variant: 'primary', iconBefore: 'award', onClick: printQuickCard }, 'Print / Save PDF Quick Card'),
-                h(G.Button, { variant: 'secondary', iconBefore: 'download', onClick: downloadQuickCardTxt }, 'Download Plain-Text (.txt)')
-              )
-            ),
-            h('div', { className: 'ag-grid-2' },
-              h('div', null,
-                h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, 'Three Questions & Six-Step Check'),
-                h('ul', { className: 'ag-zone-list' },
-                  QUICK_CARD.threeQuestions.map(function (q, i) {
-                    return h('li', { key: 'q' + i }, h('strong', null, (i + 1) + '. '), q);
-                  })
+          h('div', { className: 'ag-welcome-grid' },
+            h(ctx.L2.VideoPlaceholder, {
+              slotId: 'wistia-video-2',
+              embedUrl: 'https://fast.wistia.net/embed/iframe/7kn2o48z4d',
+              externalUrl: 'https://aptaracorp.wistia.com/s/8k88r0nlhgx9a9a',
+              title: 'Course Summary: Using AI Safely Every Day',
+              meta: '52 seconds · All policy sections',
+              segments: [
+                {
+                  visual: 'Three questions on screen, one by one: Is the tool approved? What data is involved? Who will see the output?',
+                  narration: 'Let\'s recap. Before you use AI, ask three things. Is the tool approved? What data is involved? Who will see the output?'
+                },
+                {
+                  visual: 'Traffic-light graphic. Red pulses on "Not sure".',
+                  narration: 'Remember the zones. Green is low risk. Amber needs approval and a named reviewer. Red is not allowed. If you are not sure, treat it as Red and ask.'
+                },
+                {
+                  visual: 'Project folders labelled by client, with a lock.',
+                  narration: 'Only use approved tools. Keep each client in its own Project. Do not enter credentials, personal data, or material from a client not cleared for AI.'
+                },
+                {
+                  visual: 'Clock showing 24 hours, then a speech bubble.',
+                  narration: 'Always review AI output before it moves on. Report any incident within 24 hours. Asking a question will never get you blamed. Better to be safe than sorry.'
+                }
+              ]
+            }),
+            h('aside', { className: 'ag-ref-panel', 'aria-label': 'Review and resources' },
+              h('div', { className: 'ag-ref-section' },
+                h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'book', size: 15 }), 'Quick Reference Resources'),
+                h('p', { className: 'ag-ref-text', style: { marginBottom: '10px' } },
+                  'Keep the 3 Questions, 6-Step Check, Never-Excepted list, and 24-hour reporting rules handy.'
                 ),
-                h('h3', { className: 'ag-h3', style: { margin: '14px 0 8px' } }, 'Never Excepted (Section 19)'),
-                h('ul', { className: 'ag-zone-list' },
-                  QUICK_CARD.neverExcepted.map(function (n, i) {
-                    return h('li', { key: 'n' + i }, n);
-                  })
+                h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
+                  h(G.Button, { variant: 'primary', iconBefore: 'award', onClick: printQuickCard }, 'Print / Save PDF'),
+                  h(G.Button, { variant: 'secondary', iconBefore: 'download', onClick: downloadQuickCardTxt }, 'Download Plain Text'),
+                  ctx.openQuickCard && h(G.Button, { variant: 'secondary', iconBefore: 'book', onClick: ctx.openQuickCard }, 'Open Quick Card')
                 )
               ),
-              h('div', null,
-                h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, QUICK_CARD.reporting.headline),
+              h('div', { className: 'ag-ref-section' },
+                h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'shield', size: 15 }), 'Reporting Roles (Within 24 Hours)'),
                 h('ul', { className: 'ag-zone-list' },
                   QUICK_CARD.reporting.roles.map(function (r, i) {
                     return h('li', { key: 'r' + i }, r);
                   })
-                ),
-                h('p', { style: { margin: '12px 0 0', fontSize: '14px', lineHeight: '21px', color: 'var(--ink-muted)' } },
-                  h('strong', { style: { color: 'var(--ink)' } }, 'Preserve evidence: '),
-                  QUICK_CARD.reporting.evidence
                 )
               )
             )
@@ -1049,6 +1101,38 @@
 
     /* ===================== LESSON 10: Assessment (5 min, 8 questions) ===================== */
     {
+      id: 's15b-assessment-intro',
+      topicId: 't10',
+      type: 'content',
+      nextLabel: 'Begin assessment',
+      render: function (G, h, ctx) {
+        return h('section', { className: 'ag-done', style: { maxWidth: '880px' }, 'aria-label': 'Assessment overview' },
+          h('span', { className: 'ag-done-icon' },
+            h(G.Icon, { name: 'award', size: 32 })
+          ),
+          h('p', { className: 'ag-eyebrow' }, 'Lesson 10 · Final Assessment'),
+          h('h1', { className: 'ag-display' }, 'Ready for the Assessment?'),
+          h('p', { style: { margin: 0, fontSize: '16px', lineHeight: '24px', color: 'var(--ink-muted)', maxWidth: '62ch' } },
+            'Check your understanding of the three risk zones, approved tools, client data handling, human review, and 24-hour incident reporting.'
+          ),
+          h('dl', { className: 'ag-done-stats' },
+            h('div', null, h('dt', null, 'Questions'), h('dd', null, '8')),
+            h('div', null, h('dt', null, 'Pass mark'), h('dd', null, '7 of 8 (88%)')),
+            h('div', null, h('dt', null, 'Estimated time'), h('dd', null, '5 min'))
+          ),
+          h('ul', { className: 'ag-zone-list', style: { marginTop: '4px' } },
+            h('li', null, 'Includes single-choice and multiple-response questions with immediate feedback after each answer.'),
+            h('li', null, 'You can retake the assessment if you do not reach the pass mark.'),
+            h('li', null, 'Your final score is recorded automatically for course completion.')
+          ),
+          h('div', { className: 'ag-done-actions', style: { marginTop: '8px' } },
+            h(G.Button, { variant: 'primary', iconAfter: 'chevronRight', onClick: ctx.goNext }, 'Begin assessment'),
+            ctx.openQuickCard && h(G.Button, { variant: 'secondary', iconBefore: 'book', onClick: ctx.openQuickCard }, 'Review Quick Card')
+          )
+        );
+      }
+    },
+    {
       id: 's16-q01',
       topicId: 't10',
       type: 'check',
@@ -1057,9 +1141,9 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q01', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 1 of 8)',
-          screenTitle: 'Assessment: Question 1 of 8',
-          screenLead: 'Pass mark: 7 of 8 questions (88%). Select the best answer to continue.',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
+          screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Question 1 of 8',
           question: 'How is a use case\'s zone decided?',
           options: [
@@ -1080,8 +1164,8 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q02', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 2 of 8)',
-          screenTitle: 'Assessment: Question 2 of 8',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Question 2 of 8',
           question: 'A meeting summary uses a slide from a cleared client\'s SME deck. Which zone applies?',
@@ -1103,8 +1187,8 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q03', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 3 of 8)',
-          screenTitle: 'Assessment: Question 3 of 8',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Question 3 of 8',
           question: 'A colleague pastes an SME transcript into a free chatbot. What is this?',
@@ -1126,8 +1210,8 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q04', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 4 of 8)',
-          screenTitle: 'Assessment: Question 4 of 8',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Question 4 of 8',
           question: 'The client is not on the Client AI-Permission Register. What can you do with its material in Claude Enterprise?',
@@ -1182,8 +1266,8 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q06', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 6 of 8)',
-          screenTitle: 'Assessment: Question 6 of 8',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Question 6 of 8',
           question: 'You want to clone a colleague\'s voice for narration. What is required?',
@@ -1205,8 +1289,8 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q07', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 7 of 8)',
-          screenTitle: 'Assessment: Question 7 of 8',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Question 7 of 8',
           question: 'AI drafts quiz items for a compliance course. Who must validate them?',
@@ -1228,8 +1312,8 @@
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q08', isFinal: true,
-          screenEyebrow: 'Lesson 10 · Assessment (Question 8 of 8)',
-          screenTitle: 'Assessment: Question 8 of 8',
+          screenEyebrow: 'Lesson 10 · Assessment',
+          screenTitle: 'Final Assessment',
           screenLead: 'Submit your final answer to view your completion card.',
           kcEyebrow: 'Question 8 of 8',
           question: 'You realise you pasted a client file into the wrong Project. What do you do?',

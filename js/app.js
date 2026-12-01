@@ -206,7 +206,7 @@
         });
         return next;
       });
-      var firstAssessmentIdx = Course.screens.findIndex(function (s) { return s.topicId === 't10'; });
+      var firstAssessmentIdx = Course.screens.findIndex(function (s) { return s.topicId === 't10' && s.type === 'check'; });
       if (firstAssessmentIdx >= 0) goTo(firstAssessmentIdx);
     }
 
@@ -255,117 +255,118 @@
       markComplete: markScreenComplete,
       recordAssessment: recordAssessment,
       resetAssessment: resetAssessment,
+      openQuickCard: function () { setQuickCardOpen(true); },
       answers: answers,
       score: score,
       L2: window.AIGovL2
     };
 
-    return h('div', { className: 'ag-shell' },
+    return h('div', { className: 'ag-shell' + (isCover ? ' ag-shell--cover' : '') },
       isCover
         ? h('div', { className: 'ag-cover-theme' }, h(G.ThemeToggle, null))
         : h('header', { className: 'ag-topbar' },
-        h('div', { className: 'ag-topbar-left' },
-          !isCover && h('div', { className: 'ag-aptara-lockup' },
-            h(ctx.L2.AptaraLogo, null)
-          ),
-          !isCover && h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
-          h('span', { className: 'ag-topbar-course' }, Course.title),
-          h('div', { className: 'ag-lesson-wrap', ref: popoverRef },
-            h('button', {
-              type: 'button',
-              className: 'ag-lesson-trigger',
-              'aria-expanded': menuOpen,
-              'aria-haspopup': 'true',
-              onClick: function () { setMenuOpen(function (v) { return !v; }); }
-            },
-              h('span', { className: 'ag-lesson-trigger-text' },
-                (currentTopicIdx + 1) + '. ' + currentTopic.title
-              ),
-              h(G.Icon, { name: menuOpen ? 'chevronUp' : 'chevronDown', size: 16 })
+          h('div', { className: 'ag-topbar-left' },
+            !isCover && h('div', { className: 'ag-aptara-lockup' },
+              h(ctx.L2.AptaraLogo, null)
             ),
-            menuOpen && h('div', {
-              className: 'ag-lesson-popover',
-              role: 'dialog',
-              'aria-label': 'Course lessons'
-            },
-              h('div', { className: 'ag-pop-head' },
-                h('span', null, 'Course Lessons (10)'),
-                h('span', null, completionPct + '% complete')
+            !isCover && h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
+            h('span', { className: 'ag-topbar-course' }, Course.title),
+            h('div', { className: 'ag-lesson-wrap', ref: popoverRef },
+              h('button', {
+                type: 'button',
+                className: 'ag-lesson-trigger',
+                'aria-expanded': menuOpen,
+                'aria-haspopup': 'true',
+                onClick: function () { setMenuOpen(function (v) { return !v; }); }
+              },
+                h('span', { className: 'ag-lesson-trigger-text' },
+                  (currentTopicIdx + 1) + '. ' + currentTopic.title
+                ),
+                h(G.Icon, { name: menuOpen ? 'chevronUp' : 'chevronDown', size: 16 })
               ),
-              topicItems.map(function (t, idx) {
-                var isLocked = t.state === 'locked';
-                var isCur = t.state === 'current';
-                var isDone = t.state === 'done';
-                return h('button', {
-                  key: idx,
-                  type: 'button',
-                  disabled: isLocked,
-                  className: 'ag-pop-item' + (isCur ? ' is-current' : '') + (isDone ? ' is-done' : ''),
-                  onClick: function () {
-                    if (t.firstScreenIdx >= 0) {
-                      goTo(t.firstScreenIdx);
-                      setMenuOpen(false);
+              menuOpen && h('div', {
+                className: 'ag-lesson-popover',
+                role: 'dialog',
+                'aria-label': 'Course lessons'
+              },
+                h('div', { className: 'ag-pop-head' },
+                  h('span', null, 'Course Lessons (10)'),
+                  h('span', null, completionPct + '% complete')
+                ),
+                topicItems.map(function (t, idx) {
+                  var isLocked = t.state === 'locked';
+                  var isCur = t.state === 'current';
+                  var isDone = t.state === 'done';
+                  return h('button', {
+                    key: idx,
+                    type: 'button',
+                    disabled: isLocked,
+                    className: 'ag-pop-item' + (isCur ? ' is-current' : '') + (isDone ? ' is-done' : ''),
+                    onClick: function () {
+                      if (t.firstScreenIdx >= 0) {
+                        goTo(t.firstScreenIdx);
+                        setMenuOpen(false);
+                      }
                     }
+                  },
+                    h('span', { className: 'ag-pop-dot' },
+                      isDone
+                        ? h(G.Icon, { name: 'check', size: 13 })
+                        : (isLocked ? h(G.Icon, { name: 'lock', size: 12 }) : String(idx + 1))
+                    ),
+                    h('span', { className: 'ag-pop-title' }, t.title),
+                    h('span', { className: 'ag-pop-min' }, t.minutes + 'm')
+                  );
+                }),
+                h('div', {
+                  style: {
+                    marginTop: '6px',
+                    padding: '8px 10px 4px',
+                    borderTop: '1px solid var(--line)',
+                    fontSize: '12px',
+                    color: 'var(--ink-muted)',
+                    display: 'flex',
+                    justifyContent: 'space-between'
                   }
                 },
-                  h('span', { className: 'ag-pop-dot' },
-                    isDone
-                      ? h(G.Icon, { name: 'check', size: 13 })
-                      : (isLocked ? h(G.Icon, { name: 'lock', size: 12 }) : String(idx + 1))
-                  ),
-                  h('span', { className: 'ag-pop-title' }, t.title),
-                  h('span', { className: 'ag-pop-min' }, t.minutes + 'm')
-                );
-              }),
-              h('div', {
-                style: {
-                  marginTop: '6px',
-                  padding: '8px 10px 4px',
-                  borderTop: '1px solid var(--line)',
-                  fontSize: '12px',
-                  color: 'var(--ink-muted)',
-                  display: 'flex',
-                  justifyContent: 'space-between'
-                }
-              },
-                h('span', null, isLMS ? 'LMS connected (SCORM 1.2)' : 'Local preview'),
-                !isLMS && h('span', null, reviewerMode ? 'Reviewer ON (Ctrl+~)' : 'Ctrl+~ to unlock all')
+                  h('span', null, isLMS ? 'LMS connected (SCORM 1.2)' : 'Local preview'),
+                  !isLMS && h('span', null, reviewerMode ? 'Reviewer ON (Ctrl+~)' : 'Ctrl+~ to unlock all')
+                )
               )
             )
+          ),
+
+          h('div', { className: 'ag-topbar-right' },
+            h('div', {
+              className: 'ag-seg-bar',
+              role: 'progressbar',
+              'aria-valuemin': 0,
+              'aria-valuemax': 100,
+              'aria-valuenow': completionPct,
+              'aria-label': 'Course completion ' + completionPct + '%'
+            },
+              topicItems.map(function (t, idx) {
+                var cls = 'ag-seg' + (t.state === 'done' ? ' is-done' : (t.state === 'current' ? ' is-current' : ''));
+                return h('span', { key: idx, className: cls, title: (idx + 1) + '. ' + t.title });
+              })
+            ),
+            h('span', { className: 'ag-pct-pill', title: 'Screens viewed: ' + (maxReachedIndex + 1) + ' of ' + Course.screens.length },
+              'Progress: ' + completionPct + '%'
+            ),
+            h('button', {
+              ref: quickCardBtnRef,
+              type: 'button',
+              className: 'ag-topbar-help',
+              'aria-haspopup': 'dialog',
+              'aria-expanded': quickCardOpen,
+              onClick: function () { setQuickCardOpen(true); }
+            },
+              h(G.Icon, { name: 'book', size: 14 }),
+              'Quick Card'
+            ),
+            h(G.ThemeToggle, null)
           )
         ),
-
-        h('div', { className: 'ag-topbar-right' },
-          h('div', {
-            className: 'ag-seg-bar',
-            role: 'progressbar',
-            'aria-valuemin': 0,
-            'aria-valuemax': 100,
-            'aria-valuenow': completionPct,
-            'aria-label': 'Course completion ' + completionPct + '%'
-          },
-            topicItems.map(function (t, idx) {
-              var cls = 'ag-seg' + (t.state === 'done' ? ' is-done' : (t.state === 'current' ? ' is-current' : ''));
-              return h('span', { key: idx, className: cls, title: (idx + 1) + '. ' + t.title });
-            })
-          ),
-          h('span', { className: 'ag-pct-pill', title: 'Screens viewed: ' + (maxReachedIndex + 1) + ' of ' + Course.screens.length },
-            'Progress: ' + completionPct + '%'
-          ),
-          h('button', {
-            ref: quickCardBtnRef,
-            type: 'button',
-            className: 'ag-topbar-help',
-            'aria-haspopup': 'dialog',
-            'aria-expanded': quickCardOpen,
-            onClick: function () { setQuickCardOpen(true); }
-          },
-            h(G.Icon, { name: 'book', size: 14 }),
-            'Quick Card'
-          ),
-          h(G.ThemeToggle, null)
-        )
-      ),
 
       h('main', { id: 'main-stage', className: 'ag-shell-stage' + (isCover ? ' ag-shell-stage--cover' : ''), ref: stageRef },
         h('div', {
@@ -376,33 +377,35 @@
         }, screen.render(G, h, ctx))
       ),
 
-      !isCover && h('nav', { className: 'ag-float-dock', 'aria-label': 'Screen navigation' },
-        h('button', {
-          type: 'button',
-          className: 'ag-dock-btn ag-dock-btn--ghost',
-          disabled: isFirst,
-          onClick: goBack
-        },
-          h(G.Icon, { name: 'chevronLeft', size: 16 }),
-          'Back'
-        ),
-        h('span', {
-          className: 'ag-dock-status' + (isGated ? ' is-gated' : (reviewerMode ? ' is-reviewer' : ''))
-        },
-          isGated
-            ? ((currentIndex + 1) + ' / ' + Course.screens.length + ' · ' + (screen.gateHint || 'Complete the activity to continue'))
-            : (reviewerMode
-              ? ('Reviewer · ' + (currentIndex + 1) + ' / ' + Course.screens.length)
-              : ((currentIndex + 1) + ' / ' + Course.screens.length))
-        ),
-        h('button', {
-          type: 'button',
-          className: 'ag-dock-btn ag-dock-btn--primary',
-          disabled: isLast || isGated,
-          onClick: goNext
-        },
-          isLast ? 'Complete' : 'Continue',
-          !isLast && h(G.Icon, { name: 'chevronRight', size: 16 })
+      !isCover && h('footer', { className: 'ag-dock-row' },
+        h('nav', { className: 'ag-float-dock', 'aria-label': 'Screen navigation' },
+          h('button', {
+            type: 'button',
+            className: 'ag-dock-btn ag-dock-btn--ghost',
+            disabled: isFirst,
+            onClick: goBack
+          },
+            h(G.Icon, { name: 'chevronLeft', size: 16 }),
+            'Back'
+          ),
+          h('span', {
+            className: 'ag-dock-status' + (isGated ? ' is-gated' : (reviewerMode ? ' is-reviewer' : ''))
+          },
+            isGated
+              ? ((currentIndex + 1) + ' / ' + Course.screens.length + ' · ' + (screen.gateHint || 'Complete the activity to continue'))
+              : (reviewerMode
+                ? ('Reviewer · ' + (currentIndex + 1) + ' / ' + Course.screens.length)
+                : ((currentIndex + 1) + ' / ' + Course.screens.length))
+          ),
+          h('button', {
+            type: 'button',
+            className: 'ag-dock-btn ag-dock-btn--primary',
+            disabled: isLast || isGated,
+            onClick: goNext
+          },
+            screen.nextLabel || (isLast ? 'Complete' : 'Continue'),
+            !isLast && h(G.Icon, { name: 'chevronRight', size: 16 })
+          )
         )
       ),
 

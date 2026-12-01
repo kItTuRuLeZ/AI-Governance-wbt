@@ -69,7 +69,7 @@
       });
     }
 
-    return h('div', { className: 'ag-flip-grid' },
+    return h('div', { className: 'ag-flip-grid' + (p.className ? ' ' + p.className : '') },
       cards.map(function (c, idx) {
         var isFlipped = !!flipped[idx];
         return h('button', {

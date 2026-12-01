@@ -34,14 +34,18 @@ body {
   outline-offset: 2px;
 }
 
-/* Full-viewport 3-part frame */
+/* Full-viewport 3-row frame (Header + Scrolling Stage + Navigation Row) */
 .ag-shell {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100dvh;
   min-height: 100vh;
   overflow: hidden;
   background: var(--surface);
+}
+
+.ag-shell--cover {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .ag-shell-header,
@@ -122,28 +126,30 @@ body {
   }
 }
 
-/* Scrolling screen stage */
+/* Scrolling screen stage (single scroll area) */
 .ag-shell-stage {
-  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--space-6) var(--space-7) 140px;
+  padding: var(--space-5) var(--space-6) var(--space-5);
   background-color: var(--surface);
-  background-image:
-    radial-gradient(ellipse 70% 45% at 50% 0%, var(--charter-soft) 0%, transparent 70%),
-    radial-gradient(var(--line) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px;
+  background-image: radial-gradient(ellipse 75% 40% at 50% 0%, var(--charter-soft) 0%, transparent 65%);
 }
 
 .ag-shell-stage--cover {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-bottom: var(--space-7);
+  padding: var(--space-6);
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% 0%, var(--charter-soft) 0%, transparent 70%),
+    radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
 }
 
 .ag-shell-stage--cover .ag-shell-content {
   width: 100%;
+  max-width: 1120px;
 }
 
 .ag-cover-theme {
@@ -154,12 +160,12 @@ body {
 }
 
 .ag-shell-content {
-  max-width: 1120px;
+  max-width: 1280px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  animation: agStageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  gap: var(--space-4);
+  animation: agStageEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes agStageEnter {
@@ -180,7 +186,7 @@ body {
 
 @media (max-width: 720px) {
   .ag-shell-stage {
-    padding: var(--space-5) var(--space-4) 156px;
+    padding: var(--space-4) var(--space-4) var(--space-5);
   }
 }
 
@@ -505,8 +511,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-height: 60px;
-  padding: 8px var(--space-5);
+  min-height: 52px;
+  padding: 6px var(--space-5);
   background: var(--surface-raised);
   border-bottom: 1px solid var(--line);
   z-index: 40;
@@ -745,28 +751,31 @@ body {
   }
 }
 
-/* Floating Bottom Action Pill */
+/* Dedicated 3rd-Row Navigation Bar (centered pill, never overlaps content) */
+.ag-dock-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 8px var(--space-4) 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  z-index: 30;
+}
+
 .ag-float-dock {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 9px 7px 12px;
+  padding: 5px 7px 5px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--surface-raised);
   border: 1px solid var(--line-strong);
-  box-shadow: 0 12px 32px rgba(28, 33, 41, 0.16);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="dark"] .ag-float-dock {
-  background: rgba(26, 31, 39, 0.86);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
 }
 
 .ag-dock-status {
