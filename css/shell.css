@@ -127,12 +127,30 @@ body {
   flex: 1 1 auto;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--space-6) var(--space-7) 116px;
+  padding: var(--space-6) var(--space-7) 140px;
   background-color: var(--surface);
   background-image:
     radial-gradient(ellipse 70% 45% at 50% 0%, var(--charter-soft) 0%, transparent 70%),
     radial-gradient(var(--line) 1px, transparent 1px);
   background-size: 100% 100%, 28px 28px;
+}
+
+.ag-shell-stage--cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: var(--space-7);
+}
+
+.ag-shell-stage--cover .ag-shell-content {
+  width: 100%;
+}
+
+.ag-cover-theme {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-5);
+  z-index: 40;
 }
 
 .ag-shell-content {
@@ -162,7 +180,7 @@ body {
 
 @media (max-width: 720px) {
   .ag-shell-stage {
-    padding: var(--space-5) var(--space-4) var(--space-7);
+    padding: var(--space-5) var(--space-4) 156px;
   }
 }
 

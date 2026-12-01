@@ -51,37 +51,60 @@
     );
   }
 
-  function downloadQuickCard() {
+  var QUICK_CARD = {
+    title: 'Aptara eLearning — AI Governance Quick Reference Card',
+    subtitle: 'Based on the AI Governance Policy & AI Risk Tiering Tool',
+    threeQuestions: [
+      'Is the tool approved?',
+      'What data is involved?',
+      'Who will see the output?'
+    ],
+    sixSteps: [
+      'Is the tool on the register, and for client material is the client cleared? (No → RED)',
+      'Does it use Red-zone data? (Yes → RED)',
+      'Could output reach a client or learner without documented human review? (Yes → RED)',
+      'Does it use a real person\'s voice, image or likeness without written consent? (No consent → RED; with consent → AMBER at least)',
+      'Does it touch cleared-client confidential content or produce a final deliverable? (Yes → AMBER)',
+      'Otherwise → GREEN (Highest zone wins. Not sure = RED.)'
+    ],
+    neverExcepted: [
+      'Breaking the law or a binding client or contract requirement',
+      'Client confidential content in a public, free, personal or unapproved tool',
+      'Credentials, API keys or secrets in any AI tool',
+      'A real person\'s voice or likeness without documented, written consent'
+    ],
+    reporting: {
+      headline: 'Report immediately (always within 24 hours)',
+      roles: [
+        'Team Lead (first point for questions & Section 6.5 change requests)',
+        'AI Governance Owner (Head of Operations, eLearning)',
+        'Information Security (leads incident response & evidence preservation)'
+      ],
+      evidence: 'Do not delete chats or files yourself; IT Security preserves evidence first. Asking questions never leads to blame.'
+    }
+  };
+
+  function downloadQuickCardTxt() {
     var content = [
-      'APTARA eLEARNING — AI GOVERNANCE QUICK REFERENCE CARD',
-      'Based on the AI Governance Policy & AI Risk Tiering Tool',
+      QUICK_CARD.title.toUpperCase(),
+      QUICK_CARD.subtitle,
       '========================================================================',
       '',
       'THREE QUESTIONS BEFORE USING AI:',
-      '1. Is the tool approved?',
-      '2. What data is involved?',
-      '3. Who will see the output?',
+      '1. ' + QUICK_CARD.threeQuestions[0],
+      '2. ' + QUICK_CARD.threeQuestions[1],
+      '3. ' + QUICK_CARD.threeQuestions[2],
       '',
       'SIX-STEP ZONE CHECK (APPENDIX A — STOP AT THE FIRST RED ANSWER):',
-      '1. Is the tool on the register, and for client material is the client cleared? (No -> RED)',
-      '2. Does it use Red-zone data? (Yes -> RED)',
-      '3. Could output reach a client or learner without documented human review? (Yes -> RED)',
-      '4. Does it use a real person\'s voice, image or likeness without written consent? (Yes -> RED; with consent -> AMBER at least)',
-      '5. Does it touch cleared-client confidential content or produce a final deliverable? (Yes -> AMBER)',
-      '6. Otherwise -> GREEN',
-      '* Highest zone wins. If not sure, treat as RED and ask.',
+      QUICK_CARD.sixSteps.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\n'),
       '',
       'FOUR THINGS THAT CAN NEVER BE EXCEPTED (SECTION 19):',
-      '- Breaking the law or a binding client or contract requirement',
-      '- Client confidential content in a public, free, personal or unapproved tool',
-      '- Credentials, API keys or secrets in any AI tool',
-      '- A real person\'s voice or likeness without documented, written consent',
+      QUICK_CARD.neverExcepted.map(function (s) { return '- ' + s; }).join('\n'),
       '',
-      'KEY CONTACTS & REPORTING:',
-      '- Report any suspected incident immediately (always within 24 hours) to:',
-      '  Team Lead, AI Governance Owner (Head of Operations, eLearning), and Information Security.',
-      '- Do not delete chats or files yourself; IT Security preserves evidence first.',
-      '- Change requests for new tools/features: ask your Team Lead (Section 6.5).'
+      'INCIDENT REPORTING & CONTACTS:',
+      '- ' + QUICK_CARD.reporting.headline + ' to:',
+      QUICK_CARD.reporting.roles.map(function (r) { return '  * ' + r; }).join('\n'),
+      '- ' + QUICK_CARD.reporting.evidence
     ].join('\n');
 
     var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -93,6 +116,51 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  function printQuickCard() {
+    var win = window.open('', '_blank', 'width=920,height=720');
+    if (!win) {
+      window.print();
+      return;
+    }
+    var html = [
+      '<!doctype html><html><head><meta charset="utf-8">',
+      '<title>' + QUICK_CARD.title + '</title>',
+      '<style>',
+      'body{font-family:"IBM Plex Sans","Segoe UI",sans-serif;color:#1c2129;margin:32px;line-height:1.5;}',
+      'h1{font-family:"Source Serif 4",Georgia,serif;font-size:24px;margin:0 0 4px;color:#1f5c4a;}',
+      '.sub{color:#5a5f68;font-size:13px;margin:0 0 20px;border-bottom:2px solid #1f5c4a;padding-bottom:10px;}',
+      '.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}',
+      '.box{border:1px solid #d9d4c9;border-radius:8px;padding:14px 16px;background:#faf9f6;}',
+      '.box--danger{border-left:4px solid #a8231c;background:#fdf6f6;}',
+      '.box--warn{border-left:4px solid #7d5a12;background:#fbf8ef;}',
+      'h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;color:#1f5c4a;}',
+      'ul,ol{margin:0;padding-left:18px;font-size:13px;} li+li{margin-top:5px;}',
+      '@media print{body{margin:16px;}}',
+      '</style></head><body>',
+      '<h1>' + QUICK_CARD.title + '</h1>',
+      '<p class="sub">' + QUICK_CARD.subtitle + '</p>',
+      '<div class="grid">',
+      '<div class="box"><h2>1. Three Questions Before Using AI</h2><ol>' +
+      QUICK_CARD.threeQuestions.map(function (q) { return '<li>' + q + '</li>'; }).join('') +
+      '</ol></div>',
+      '<div class="box box--danger"><h2>2. Never Excepted (Section 19)</h2><ul>' +
+      QUICK_CARD.neverExcepted.map(function (n) { return '<li>' + n + '</li>'; }).join('') +
+      '</ul></div>',
+      '<div class="box"><h2>3. Six-Step Zone Check (Appendix A)</h2><ol>' +
+      QUICK_CARD.sixSteps.map(function (s) { return '<li>' + s + '</li>'; }).join('') +
+      '</ol></div>',
+      '<div class="box box--warn"><h2>4. ' + QUICK_CARD.reporting.headline + '</h2><ul>' +
+      QUICK_CARD.reporting.roles.map(function (r) { return '<li>' + r + '</li>'; }).join('') +
+      '</ul><p style="margin:10px 0 0;font-size:12px;"><strong>Preserve evidence:</strong> ' + QUICK_CARD.reporting.evidence + '</p></div>',
+      '</div></body></html>'
+    ].join('');
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(function () { win.print(); }, 250);
   }
 
   var SCREENS = [
@@ -201,15 +269,23 @@
               }
             ]
           }),
-          h(G.Checklist, {
-            legend: 'By the end of this course, you will be able to:',
-            items: [
-              'Sort any AI use case and data type into Green, Amber or Red',
-              'Choose approved AI tools and recognise features that are switched off',
-              'Protect client confidential material and learner personal data',
-              'Review, disclose and report AI issues or incidents correctly'
-            ]
-          })
+          h('section', { className: 'ag-objectives-card', 'aria-label': 'Learning objectives' },
+            h('span', { className: 'ag-eyebrow' }, 'Learning objectives'),
+            h('h2', { className: 'ag-h3', style: { margin: 0 } }, 'By the end of this course, you will be able to:'),
+            h('ul', { className: 'ag-objectives-list' },
+              [
+                'Sort any AI use case and data type into Green, Amber or Red',
+                'Choose approved AI tools and recognise features that are switched off',
+                'Protect client confidential material and learner personal data',
+                'Review, disclose and report AI issues or incidents correctly'
+              ].map(function (obj, idx) {
+                return h('li', { key: idx, className: 'ag-objectives-item' },
+                  h('span', { className: 'ag-objectives-num' }, String(idx + 1)),
+                  h('span', null, obj)
+                );
+              })
+            )
+          )
         );
       }
     },
@@ -380,6 +456,7 @@
       topicId: 't3',
       type: 'interactive',
       gate: true,
+      gateHint: 'Place all eight items, then check your answers',
       render: function (G, h, ctx) {
         return h(React.Fragment, null,
           h(G.ScreenHeader, {
@@ -419,6 +496,7 @@
       topicId: 't3',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'kc-l3',
@@ -495,18 +573,18 @@
         return h(React.Fragment, null,
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 4 · Policy Section 4 & Appendix A (4 min)',
-            title: 'Interactive six-step check & Risk Tiering Tool',
-            lead: 'Step through Appendix A in order and stop at the first Red answer—or let the AI Risk Tiering Tool walk you through its 16 Yes / No / Not sure questions.'
+            title: 'Classify your use case',
+            lead: 'Use the 5-question Practice Simulator to test scenarios, review the 6-step Appendix A Explorer, and note how both relate to the separate official 16-question AI Risk Tiering Tool.'
           }),
           h(ctx.L2.Tabs, {
-            label: 'Risk Tiering Simulator & Six-Step Check',
+            label: 'Practice Simulator & Six-Step Explorer',
             items: [
               {
-                label: 'Interactive Risk Simulator',
+                label: '1. Practice Simulator',
                 body: h(ctx.L2.RiskSimulator, null)
               },
               {
-                label: '6-Step Explorer (Appendix A)',
+                label: '2. Six-Step Explorer (Appendix A)',
                 body: h(ctx.L2.DecisionFlow, {
                   label: 'G2: Interactive six-step zone check',
                   steps: steps
@@ -514,9 +592,9 @@
               }
             ]
           }),
-          h(G.Callout, { tone: 'info', title: 'Using the AI Risk Tiering Tool' },
-            'The Risk Tiering Tool automates Appendix A across 16 Yes / No / Not sure questions. ' +
-            '(1) Answer each question—any "Not sure" answer counts as Red. ' +
+          h(G.Callout, { tone: 'info', title: '3. Official 16-Question AI Risk Tiering Tool (Separate Workbook)' },
+            'For real project work, complete the separate official 16-question AI Risk Tiering Tool workbook (the Practice Simulator above is for learning only). ' +
+            '(1) Answer all 16 Yes / No / Not sure questions—any "Not sure" answer counts as Red. ' +
             '(2) Review the result block showing your zone and whether an exception is possible. ' +
             '(3) Follow the required action listed before starting work.'
           )
@@ -673,6 +751,7 @@
       topicId: 't5',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'kc-l5',
@@ -748,6 +827,7 @@
       topicId: 't6',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'kc-l6',
@@ -775,7 +855,7 @@
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 7 · Policy Sections 8 to 13 (4 min)',
             title: 'Quality, accessibility, IP and disclosure',
-            lead: 'Expand each of the five governance areas below before continuing.'
+            lead: 'Explore any of the five governance areas below at your own pace—select a topic to expand its guidance.'
           }),
           h(G.RevealAccordion, {
             items: [
@@ -809,6 +889,7 @@
       topicId: 't7',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'kc-l7',
@@ -836,14 +917,17 @@
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 8 · Policy Sections 15, 20 & 2.4 (2 min)',
             title: 'When something goes wrong',
-            lead: 'Recognise suspected AI incidents early and report them immediately—always within 24 hours.'
+            lead: 'Report immediately—within 24 hours at the latest. Do not wait to confirm how serious an incident is.'
           }),
           h('div', { className: 'ag-split' },
             h('div', { className: 'ag-split-aside' },
+              h(G.Callout, { tone: 'warn', title: 'Report immediately (deadline: within 24 hours)' },
+                'Notify all three: (1) your Team Lead, (2) the AI Governance Owner (Head of Operations, eLearning), and (3) Information Security.'
+              ),
               h(G.Callout, { tone: 'danger', title: 'What counts as an incident?' },
                 'Client data in an unapproved tool; Red-zone data or a non-cleared client\'s material in any AI tool (without an approved exception); wrong or harmful AI content delivered to a client or learner; an IP or consent breach; a client complaint about undisclosed AI use; a compromised account; exposed credentials; or an unapproved feature or tool found in use.'
               ),
-              h(G.Callout, { tone: 'warn', title: 'Preserve evidence' },
+              h(G.Callout, { tone: 'info', title: 'Preserve evidence' },
                 'Do not delete chats or files yourself—IT Security preserves evidence first. Asking questions never leads to blame.'
               )
             ),
@@ -925,26 +1009,36 @@
                 h('span', { className: 'ag-eyebrow' }, 'Downloadable resource'),
                 h('h2', { className: 'ag-h2', style: { margin: '4px 0 0' } }, 'One-Page Quick Reference Card')
               ),
-              h(G.Button, { variant: 'primary', iconBefore: 'download', onClick: downloadQuickCard }, 'Download Quick Card (.txt)')
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
+                h(G.Button, { variant: 'primary', iconBefore: 'award', onClick: printQuickCard }, 'Print / Save PDF Quick Card'),
+                h(G.Button, { variant: 'secondary', iconBefore: 'download', onClick: downloadQuickCardTxt }, 'Download Plain-Text (.txt)')
+              )
             ),
             h('div', { className: 'ag-grid-2' },
               h('div', null,
-                h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, 'Five key takeaways'),
+                h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, 'Three Questions & Six-Step Check'),
                 h('ul', { className: 'ag-zone-list' },
-                  h('li', null, 'Ask three questions: Is the tool approved? What data? Who sees it?'),
-                  h('li', null, 'Sort into Green, Amber or Red—not sure = Red.'),
-                  h('li', null, 'Use approved tools only, and keep one client per Project.'),
-                  h('li', null, 'Review every AI output before it moves on (SME + Amber sign-off).'),
-                  h('li', null, 'Report any suspected incident within 24 hours.')
+                  QUICK_CARD.threeQuestions.map(function (q, i) {
+                    return h('li', { key: 'q' + i }, h('strong', null, (i + 1) + '. '), q);
+                  })
+                ),
+                h('h3', { className: 'ag-h3', style: { margin: '14px 0 8px' } }, 'Never Excepted (Section 19)'),
+                h('ul', { className: 'ag-zone-list' },
+                  QUICK_CARD.neverExcepted.map(function (n, i) {
+                    return h('li', { key: 'n' + i }, n);
+                  })
                 )
               ),
               h('div', null,
-                h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, 'Key contacts'),
+                h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, QUICK_CARD.reporting.headline),
                 h('ul', { className: 'ag-zone-list' },
-                  h('li', null, h('strong', null, 'Team Lead: '), 'First point for questions and Section 6.5 change requests.'),
-                  h('li', null, h('strong', null, 'AI Review Group: '), 'Amber approvals and Red alternatives.'),
-                  h('li', null, h('strong', null, 'AI Governance Owner: '), 'Head of Operations, eLearning.'),
-                  h('li', null, h('strong', null, 'Information Security: '), 'Leads incident response and security reviews.')
+                  QUICK_CARD.reporting.roles.map(function (r, i) {
+                    return h('li', { key: 'r' + i }, r);
+                  })
+                ),
+                h('p', { style: { margin: '12px 0 0', fontSize: '14px', lineHeight: '21px', color: 'var(--ink-muted)' } },
+                  h('strong', { style: { color: 'var(--ink)' } }, 'Preserve evidence: '),
+                  QUICK_CARD.reporting.evidence
                 )
               )
             )
@@ -959,6 +1053,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q01', isFinal: true,
@@ -981,6 +1076,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q02', isFinal: true,
@@ -1003,6 +1099,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q03', isFinal: true,
@@ -1025,6 +1122,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q04', isFinal: true,
@@ -1047,6 +1145,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select all that apply and submit',
       render: function (G, h, ctx) {
         return h(React.Fragment, null,
           h(G.ScreenHeader, {
@@ -1079,6 +1178,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q06', isFinal: true,
@@ -1101,6 +1201,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q07', isFinal: true,
@@ -1123,6 +1224,7 @@
       topicId: 't10',
       type: 'check',
       gate: true,
+      gateHint: 'Select an answer and submit',
       render: function (G, h, ctx) {
         return renderKC(G, h, ctx, {
           id: 'q08', isFinal: true,
@@ -1146,30 +1248,32 @@
       type: 'completion',
       render: function (G, h, ctx) {
         var finalScore = ctx.score !== null ? ctx.score : 100;
-        function handleCardClick(e) {
-          var btn = e.target.closest('button');
-          if (!btn) return;
-          var label = (btn.textContent || '').trim();
-          if (label === 'Retake assessment') {
-            ctx.resetAssessment();
-          } else if (label === 'Review the course') {
-            ctx.goTo(0);
-          }
-        }
-        return h('div', { onClick: handleCardClick },
-          h(G.ScreenHeader, {
-            eyebrow: 'Lesson 10 · Completion',
-            title: 'Course complete',
-            lead: 'Your progress and assessment score have been recorded.'
-          }),
-          h(G.CompletionCard, {
-            score: finalScore,
-            passMark: 88,
-            minutes: 30,
-            title: finalScore >= 88
-              ? 'You have completed AI Governance Training'
-              : 'Not passed yet (7 of 8 required)'
-          })
+        var passed = finalScore >= 88;
+        var isLMS = Boolean(global.AIGovStorage && global.AIGovStorage.isLMSConnected());
+        var statusMsg = isLMS
+          ? 'Your progress and assessment score have been recorded in your LMS.'
+          : 'Standalone preview: progress is saved in this browser. Launch from your LMS to record completion and generate your certificate.';
+
+        return h('section', { className: 'ag-done', 'aria-label': 'Course completion summary' },
+          h('span', { className: 'ag-done-icon' },
+            h(G.Icon, { name: passed ? 'award' : 'flag', size: 32 })
+          ),
+          h('p', { className: 'ag-eyebrow' }, passed ? 'Lesson 10 · Course complete' : 'Lesson 10 · Assessment result'),
+          h('h1', { className: 'ag-display' },
+            passed ? 'You have completed AI Governance Training' : 'Not passed yet (7 of 8 required)'
+          ),
+          h('p', { style: { margin: 0, fontSize: '16px', lineHeight: '24px', color: 'var(--ink-muted)', maxWidth: '58ch' } },
+            statusMsg
+          ),
+          h('dl', { className: 'ag-done-stats' },
+            h('div', null, h('dt', null, 'Score'), h('dd', null, finalScore + '%')),
+            h('div', null, h('dt', null, 'Pass mark'), h('dd', null, '88% (7/8)')),
+            h('div', null, h('dt', null, 'Estimated duration'), h('dd', null, '30 min'))
+          ),
+          h('div', { className: 'ag-done-actions' },
+            h(G.Button, { variant: passed ? 'secondary' : 'primary', onClick: ctx.resetAssessment }, 'Retake assessment'),
+            h(G.Button, { variant: passed ? 'primary' : 'secondary', onClick: function () { ctx.goTo(0); } }, 'Review the course')
+          )
         );
       }
     }
@@ -1179,6 +1283,7 @@
     title: 'AI Governance Training',
     passMark: 88,
     totalQuestions: 8,
+    quickCard: QUICK_CARD,
     topics: TOPICS,
     screens: SCREENS
   };

@@ -37,6 +37,11 @@
     var stageRef = useRef(null);
     var headingFocusRef = useRef(null);
     var popoverRef = useRef(null);
+    var quickCardBtnRef = useRef(null);
+    var quickCardModalRef = useRef(null);
+    var quickCardCloseRef = useRef(null);
+    var wasQuickCardOpen = useRef(false);
+    var isLMS = Storage.isLMSConnected();
 
     var screen = Course.screens[currentIndex];
     var currentTopicIdx = Course.topics.findIndex(function (t) { return t.id === screen.topicId; });
@@ -76,6 +81,22 @@
         if (e.key === 'Escape') {
           setMenuOpen(false);
           setQuickCardOpen(false);
+          return;
+        }
+        if (quickCardOpen && e.key === 'Tab' && quickCardModalRef.current) {
+          var focusables = Array.from(quickCardModalRef.current.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          ));
+          if (focusables.length === 0) return;
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       }
       function onDocClick(e) {
@@ -91,8 +112,24 @@
       };
     }, [menuOpen, quickCardOpen]);
 
-    // Reviewer shortcut: Ctrl+~ (or Ctrl+`) unlocks all screens & topics; Ctrl+Arrows step screens
+    // Move focus into Quick Card dialog on open and restore to trigger on close
     useEffect(function () {
+      if (quickCardOpen) {
+        wasQuickCardOpen.current = true;
+        if (quickCardCloseRef.current) {
+          quickCardCloseRef.current.focus({ preventScroll: true });
+        }
+      } else if (wasQuickCardOpen.current) {
+        wasQuickCardOpen.current = false;
+        if (quickCardBtnRef.current) {
+          quickCardBtnRef.current.focus({ preventScroll: true });
+        }
+      }
+    }, [quickCardOpen]);
+
+    // Reviewer shortcut (standalone preview only): Ctrl+~ unlocks all screens & topics
+    useEffect(function () {
+      if (isLMS) return;
       function onShortcut(e) {
         if (e.ctrlKey && (e.key === '~' || e.key === '`' || e.code === 'Backquote')) {
           e.preventDefault();
@@ -113,7 +150,7 @@
       }
       window.addEventListener('keydown', onShortcut);
       return function () { window.removeEventListener('keydown', onShortcut); };
-    }, [reviewerMode]);
+    }, [reviewerMode, isLMS]);
 
     function goTo(index) {
       var clamped = Math.min(Math.max(0, index), Course.screens.length - 1);
@@ -205,7 +242,11 @@
     var isGated = !reviewerMode && Boolean(screen.gate && !completedScreens[screen.id]);
     var isFirst = currentIndex === 0;
     var isLast = currentIndex === Course.screens.length - 1;
-    var completionPct = Math.min(100, Math.round(((maxReachedIndex + 1) / Course.screens.length) * 100));
+    var isCover = screen.type === 'cover';
+    var completionPct = maxReachedIndex === 0
+      ? 0
+      : Math.min(100, Math.round((maxReachedIndex / (Course.screens.length - 1)) * 100));
+    var qc = Course.quickCard || {};
 
     var ctx = {
       goNext: goNext,
@@ -220,12 +261,14 @@
     };
 
     return h('div', { className: 'ag-shell' },
-      h('header', { className: 'ag-topbar' },
+      isCover
+        ? h('div', { className: 'ag-cover-theme' }, h(G.ThemeToggle, null))
+        : h('header', { className: 'ag-topbar' },
         h('div', { className: 'ag-topbar-left' },
-          h('div', { className: 'ag-aptara-lockup' },
+          !isCover && h('div', { className: 'ag-aptara-lockup' },
             h(ctx.L2.AptaraLogo, null)
           ),
-          h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
+          !isCover && h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
           h('span', { className: 'ag-topbar-course' }, Course.title),
           h('div', { className: 'ag-lesson-wrap', ref: popoverRef },
             h('button', {
@@ -285,8 +328,8 @@
                   justifyContent: 'space-between'
                 }
               },
-                h('span', null, Storage.isLMSConnected() ? 'SCORM 1.2' : 'Local preview'),
-                h('span', null, reviewerMode ? 'Reviewer ON (Ctrl+~)' : 'Ctrl+~ to unlock all')
+                h('span', null, isLMS ? 'LMS connected (SCORM 1.2)' : 'Local preview'),
+                !isLMS && h('span', null, reviewerMode ? 'Reviewer ON (Ctrl+~)' : 'Ctrl+~ to unlock all')
               )
             )
           )
@@ -306,10 +349,11 @@
               return h('span', { key: idx, className: cls, title: (idx + 1) + '. ' + t.title });
             })
           ),
-          h('span', { className: 'ag-pct-pill', title: 'Overall course progress' },
-            completionPct + '% complete'
+          h('span', { className: 'ag-pct-pill', title: 'Screens viewed: ' + (maxReachedIndex + 1) + ' of ' + Course.screens.length },
+            'Progress: ' + completionPct + '%'
           ),
           h('button', {
+            ref: quickCardBtnRef,
             type: 'button',
             className: 'ag-topbar-help',
             'aria-haspopup': 'dialog',
@@ -323,7 +367,7 @@
         )
       ),
 
-      h('main', { id: 'main-stage', className: 'ag-shell-stage', ref: stageRef },
+      h('main', { id: 'main-stage', className: 'ag-shell-stage' + (isCover ? ' ag-shell-stage--cover' : ''), ref: stageRef },
         h('div', {
           key: screen.id,
           className: 'ag-shell-content',
@@ -332,7 +376,7 @@
         }, screen.render(G, h, ctx))
       ),
 
-      h('nav', { className: 'ag-float-dock', 'aria-label': 'Screen navigation' },
+      !isCover && h('nav', { className: 'ag-float-dock', 'aria-label': 'Screen navigation' },
         h('button', {
           type: 'button',
           className: 'ag-dock-btn ag-dock-btn--ghost',
@@ -346,7 +390,7 @@
           className: 'ag-dock-status' + (isGated ? ' is-gated' : (reviewerMode ? ' is-reviewer' : ''))
         },
           isGated
-            ? 'Complete activity'
+            ? ((currentIndex + 1) + ' / ' + Course.screens.length + ' · ' + (screen.gateHint || 'Complete the activity to continue'))
             : (reviewerMode
               ? ('Reviewer · ' + (currentIndex + 1) + ' / ' + Course.screens.length)
               : ((currentIndex + 1) + ' / ' + Course.screens.length))
@@ -369,13 +413,14 @@
         'aria-label': 'AI Governance Quick Reference Card',
         onClick: function (e) { if (e.target === e.currentTarget) setQuickCardOpen(false); }
       },
-        h('div', { className: 'ag-modal' },
+        h('div', { className: 'ag-modal', ref: quickCardModalRef },
           h('div', { className: 'ag-modal-head' },
             h('div', null,
               h('span', { className: 'ag-eyebrow' }, 'Always-available reference'),
               h('h2', { className: 'ag-h2', style: { margin: '4px 0 0' } }, 'AI Governance Quick Card')
             ),
             h('button', {
+              ref: quickCardCloseRef,
               type: 'button',
               className: 'ag-iconbtn',
               'aria-label': 'Close quick card',
@@ -386,29 +431,24 @@
             h('div', null,
               h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, 'Before using AI, ask:'),
               h('ul', { className: 'ag-zone-list' },
-                h('li', null, h('strong', null, '1. '), 'Is the tool approved?'),
-                h('li', null, h('strong', null, '2. '), 'What data is involved?'),
-                h('li', null, h('strong', null, '3. '), 'Who will see the output?')
+                (qc.threeQuestions || []).map(function (q, i) {
+                  return h('li', { key: 'q' + i }, h('strong', null, (i + 1) + '. '), q);
+                })
               ),
               h('h3', { className: 'ag-h3', style: { margin: '16px 0 8px' } }, '6-Step Check (Appendix A)'),
               h('ul', { className: 'ag-zone-list' },
-                h('li', null, 'Tool approved & client cleared? (No → Red)'),
-                h('li', null, 'Red-zone data? (Yes → Red)'),
-                h('li', null, 'Output without human review? (Yes → Red)'),
-                h('li', null, 'Real person voice/likeness without consent? (Red)'),
-                h('li', null, 'Cleared client or final deliverable? (Amber)'),
-                h('li', null, 'Otherwise → Green (Not sure = Red)')
+                (qc.sixSteps || []).map(function (s, i) {
+                  return h('li', { key: 's' + i }, s);
+                })
               )
             ),
             h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
               h(G.Callout, { tone: 'danger', title: 'Never Excepted (Section 19)' },
-                '1. Breaking the law or client contract. ' +
-                '2. Client confidential content in public/free/personal tools. ' +
-                '3. Credentials, API keys or secrets in any AI tool. ' +
-                '4. Real person\'s voice or likeness without written consent.'
+                (qc.neverExcepted || []).map(function (n, i) { return (i + 1) + '. ' + n; }).join(' ')
               ),
-              h(G.Callout, { tone: 'warn', title: '24-Hour Incident Reporting' },
-                'Report immediately (always within 24 hours) to your Team Lead, AI Governance Owner (Head of Operations, eLearning), and Information Security. Do not delete chats or files.'
+              h(G.Callout, { tone: 'warn', title: (qc.reporting && qc.reporting.headline) || 'Report immediately (within 24 hours)' },
+                ((qc.reporting && qc.reporting.roles) || []).join(' · ') + '. ' +
+                ((qc.reporting && qc.reporting.evidence) || '')
               )
             )
           )

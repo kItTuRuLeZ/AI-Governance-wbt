@@ -406,15 +406,16 @@
     );
   }
 
-  /* ---------- RiskSimulator (Interactive Appendix A Tiering Simulator) ---------- */
+  /* ---------- RiskSimulator (Interactive Appendix A Practice Simulator) ---------- */
   function RiskSimulator() {
-    var s = useState({
-      toolOk: 'yes',
-      redData: 'no',
-      noReview: 'no',
-      likeness: 'no',
-      clientWork: 'no'
-    });
+    var emptyState = {
+      toolOk: null,
+      redData: null,
+      noReview: null,
+      likeness: null,
+      clientWork: null
+    };
+    var s = useState(emptyState);
     var state = s[0], setState = s[1];
 
     function setField(key, val) {
@@ -425,42 +426,67 @@
       });
     }
 
-    var zone = 'green';
-    var title = 'Green · Low Risk';
-    var reason = 'All checks pass with no client, learner or likeness triggers.';
-    var action = 'Confirm with your Business Owner, check the tool is approved, tell your team lead, and register in the AI Inventory.';
+    var allAnswered = Boolean(state.toolOk && state.redData && state.noReview && state.likeness && state.clientWork);
+    var answeredCount = ['toolOk', 'redData', 'noReview', 'likeness', 'clientWork'].filter(function (k) {
+      return state[k] !== null;
+    }).length;
 
-    if (state.toolOk !== 'yes') {
+    var zone = 'neutral';
+    var title = 'Awaiting answers';
+    var triggeredBy = '';
+    var reason = 'Answer all five practice questions on the left to see your zone classification. Any explicit Red trigger stops immediately.';
+    var action = 'Select an option for each question, or select "Load example" to preview a cleared-client scenario.';
+
+    if (state.toolOk === 'no' || state.toolOk === 'unsure') {
       zone = 'red';
       title = 'Red · Stop (Not Permitted)';
+      triggeredBy = 'Triggered by Q1: ' + (state.toolOk === 'unsure' ? '"Not sure"' : '"No"');
       reason = state.toolOk === 'unsure'
         ? '"Not sure" counts as Red under the AI Risk Tiering Tool.'
         : 'The tool is not approved or the client is not cleared on the Client AI-Permission Register.';
       action = 'Stop immediately. Ask the AI Review Group for an approved alternative or submit a Section 6.5 change request.';
-    } else if (state.redData !== 'no') {
+    } else if (state.redData === 'yes' || state.redData === 'unsure') {
       zone = 'red';
       title = 'Red · Stop (Red-Zone Data)';
+      triggeredBy = 'Triggered by Q2: ' + (state.redData === 'unsure' ? '"Not sure"' : '"Yes"');
       reason = state.redData === 'unsure'
         ? '"Not sure" on Red-zone data counts as Red.'
         : 'Use case involves Red-zone data (personal/learner data, credentials/API keys, internal strategy docs, or non-cleared client material).';
       action = 'Stop. Remove or anonymise Red-zone data, or ask the AI Review Group for an approved path. Credentials/keys can never be excepted.';
-    } else if (state.noReview !== 'no') {
+    } else if (state.noReview === 'yes' || state.noReview === 'unsure') {
       zone = 'red';
       title = 'Red · Stop (Unreviewed Output)';
-      reason = 'Output could reach a client or learner without documented human review.';
+      triggeredBy = 'Triggered by Q3: ' + (state.noReview === 'unsure' ? '"Not sure"' : '"Yes"');
+      reason = state.noReview === 'unsure'
+        ? '"Not sure" on human review counts as Red.'
+        : 'Output could reach a client or learner without documented human review.';
       action = 'Add a named human reviewer before any output moves to the next stage.';
     } else if (state.likeness === 'no_consent') {
       zone = 'red';
       title = 'Red · Never Excepted';
+      triggeredBy = 'Triggered by Q4: "Yes (no consent)"';
       reason = 'Using a real person\'s voice, image or likeness without documented, written consent can never be excepted.';
       action = 'Stop. Obtain documented, written consent first, or use a fictional AI narrator with client disclosure.';
-    } else if (state.likeness === 'with_consent' || state.clientWork !== 'no') {
+    } else if (allAnswered && (state.likeness === 'with_consent' || state.clientWork !== 'no')) {
       zone = 'amber';
       title = 'Amber · Controlled Governance';
+      triggeredBy = state.likeness === 'with_consent'
+        ? 'Triggered by Q4: "Yes (written consent)"'
+        : ('Triggered by Q5: ' + (state.clientWork === 'unsure' ? '"Not sure"' : '"Yes"'));
       reason = state.likeness === 'with_consent'
         ? 'Real person\'s voice/likeness with documented written consent is Amber at least.'
         : 'Touches cleared-client confidential content or produces a client/learner-facing deliverable.';
       action = 'Use a dedicated client Project, obtain AI Review Group approval, SME validation, documented human sign-off, designated authority approval, and log in the Use Case Log.';
+    } else if (allAnswered) {
+      zone = 'green';
+      title = 'Green · Low Risk';
+      triggeredBy = 'All 5 checks passed (no Red or Amber triggers)';
+      reason = 'Internal or non-confidential work on an approved tool with human review and no client, learner or likeness triggers.';
+      action = 'Confirm with your Business Owner, check the tool is approved, tell your team lead, and register in the AI Inventory.';
+    } else if (answeredCount > 0) {
+      triggeredBy = answeredCount + ' of 5 questions answered';
+      reason = 'No Red trigger detected so far, but all 5 questions must be answered before a Green or Amber verdict can be confirmed.';
+      action = 'Complete the remaining questions to confirm whether the use case is Green or Amber.';
     }
 
     var rows = [
@@ -491,7 +517,7 @@
       }
     ];
 
-    return h('div', { className: 'ag-sim', 'aria-label': 'Interactive AI Risk Tiering Simulator' },
+    return h('div', { className: 'ag-sim', 'aria-label': 'Interactive AI Risk Tiering Practice Simulator' },
       h('div', { className: 'ag-sim-questions' },
         rows.map(function (r) {
           return h('div', { key: r.key, className: 'ag-sim-row' },
@@ -512,23 +538,29 @@
       ),
       h('div', { className: 'ag-sim-verdict ag-sim-verdict--' + zone, role: 'region', 'aria-live': 'polite' },
         h('div', null,
-          h('span', { className: 'ag-eyebrow' }, 'Live Tiering Verdict'),
+          h('span', { className: 'ag-eyebrow' }, 'Practice Simulator Verdict'),
           h('div', { style: { marginTop: '10px' } },
             h('span', { className: 'ag-zone-pill ag-zone-pill--' + zone }, title)
           ),
-          h('p', { style: { margin: '14px 0 0', fontWeight: 600, fontSize: '15px', lineHeight: '22px' } }, reason),
+          triggeredBy && h('span', { className: 'ag-sim-trigger' }, triggeredBy),
+          h('p', { style: { margin: '12px 0 0', fontWeight: 600, fontSize: '15px', lineHeight: '22px' } }, reason),
           h('p', { style: { margin: '10px 0 0', fontSize: '14px', lineHeight: '21px', color: 'var(--ink-muted)' } },
             h('strong', { style: { color: 'var(--ink)' } }, 'Next step: '),
             action
           )
         ),
-        h('div', { style: { paddingTop: '12px', borderTop: '1px solid var(--line)' } },
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '12px', borderTop: '1px solid var(--line)' } },
           h(G.Button, {
             variant: 'secondary',
             onClick: function () {
-              setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'no' });
+              setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' });
             }
-          }, 'Reset simulator')
+          }, 'Load example'),
+          h(G.Button, {
+            variant: 'secondary',
+            disabled: answeredCount === 0,
+            onClick: function () { setState(emptyState); }
+          }, 'Reset')
         )
       )
     );
