@@ -827,7 +827,7 @@
               )
             )
           ),
-          h('div', { className: 'ag-grid-2', style: { alignItems: 'start' } },
+          h('div', { className: 'ag-grid-2', style: { alignItems: 'stretch' } },
             h('section', { className: 'ag-ref-panel', style: { borderLeft: '4px solid var(--incorrect)' } },
               h('span', { className: 'ag-eyebrow', style: { color: 'var(--incorrect)' } }, 'Section 19 · Zero-exception rules'),
               h('h2', { className: 'ag-h3', style: { margin: 0 } }, 'Four things that can NEVER be excepted'),
@@ -838,9 +838,9 @@
                 h('li', null, 'A real person\'s voice or likeness without documented, written consent.')
               )
             ),
-            h('div', null,
+            h('section', { className: 'ag-ref-panel' },
               h('span', { className: 'ag-eyebrow' }, 'Case comparison · Select each tab'),
-              h('h2', { className: 'ag-h3', style: { margin: '4px 0 8px' } }, 'Classify these three cases'),
+              h('h2', { className: 'ag-h3', style: { margin: '0 0 4px' } }, 'Classify these three cases'),
               h(ctx.L2.Tabs, {
                 label: 'Three classification cases',
                 onComplete: function () { ctx.markGateRequirement('tabs'); },
