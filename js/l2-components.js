@@ -8,20 +8,31 @@
 
   var h = React.createElement;
   var useState = React.useState;
+  var useEffect = React.useEffect;
+  var useRef = React.useRef;
   var G = global.AIGov;
 
   /* ---------- Tabs ---------- */
   function Tabs(p) {
     var items = p.items || [];
     var s = useState(0), active = s[0], setActive = s[1];
+    var v = useState(items.length ? { 0: true } : {}), visited = v[0], setVisited = v[1];
+
+    function activate(idx) {
+      setActive(idx);
+      var next = Object.assign({}, visited);
+      next[idx] = true;
+      setVisited(next);
+      if (p.onComplete && items.every(function (_, i) { return next[i]; })) p.onComplete();
+    }
 
     function onKeyDown(e, idx) {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setActive((idx + 1) % items.length);
+        activate((idx + 1) % items.length);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setActive((idx - 1 + items.length) % items.length);
+        activate((idx - 1 + items.length) % items.length);
       }
     }
 
@@ -29,6 +40,7 @@
       h('div', { className: 'ag-tablist', role: 'tablist', 'aria-label': p.label || 'Topics' },
         items.map(function (item, idx) {
           var selected = idx === active;
+          var isVis = !!visited[idx];
           return h('button', {
             key: idx,
             type: 'button',
@@ -38,9 +50,12 @@
             'aria-selected': selected,
             'aria-controls': 'tabpanel-' + idx,
             tabIndex: selected ? 0 : -1,
-            onClick: function () { setActive(idx); },
+            onClick: function () { activate(idx); },
             onKeyDown: function (e) { onKeyDown(e, idx); }
-          }, item.label);
+          },
+            isVis && h(G.Icon, { name: 'check', size: 14 }),
+            item.label
+          );
         })
       ),
       items.map(function (item, idx) {
@@ -60,8 +75,13 @@
   function FlipCards(p) {
     var cards = p.cards || [];
     var s = useState({}), flipped = s[0], setFlipped = s[1];
+    var v = useState({}), viewed = v[0], setViewed = v[1];
 
     function toggle(idx) {
+      var nextViewed = Object.assign({}, viewed);
+      nextViewed[idx] = true;
+      setViewed(nextViewed);
+      if (p.onComplete && cards.every(function (_, i) { return nextViewed[i]; })) p.onComplete();
       setFlipped(function (prev) {
         var next = Object.assign({}, prev);
         next[idx] = !next[idx];
@@ -72,10 +92,11 @@
     return h('div', { className: 'ag-flip-grid' + (p.className ? ' ' + p.className : '') },
       cards.map(function (c, idx) {
         var isFlipped = !!flipped[idx];
+        var toneClass = c.tone ? (' is-tone-' + c.tone) : '';
         return h('button', {
           key: idx,
           type: 'button',
-          className: 'ag-flip-btn',
+          className: 'ag-flip-btn' + toneClass,
           'aria-pressed': isFlipped,
           onClick: function () { toggle(idx); }
         },
@@ -95,7 +116,16 @@
   function TimelineStepper(p) {
     var steps = p.steps || [];
     var s = useState(0), current = s[0], setCurrent = s[1];
+    var v = useState(steps.length ? { 0: true } : {}), visited = v[0], setVisited = v[1];
     var step = steps[current] || {};
+
+    function activate(idx) {
+      setCurrent(idx);
+      var next = Object.assign({}, visited);
+      next[idx] = true;
+      setVisited(next);
+      if (p.onComplete && steps.every(function (_, i) { return next[i]; })) p.onComplete();
+    }
 
     return h('div', { className: 'ag-stepper' },
       h('div', { className: 'ag-stepper-nav', role: 'navigation', 'aria-label': p.label || 'Process steps' },
@@ -105,7 +135,7 @@
             type: 'button',
             className: 'ag-step-btn',
             'aria-current': idx === current ? 'step' : undefined,
-            onClick: function () { setCurrent(idx); }
+            onClick: function () { activate(idx); }
           },
             h('span', { className: 'ag-step-num' }, String(idx + 1)),
             h('span', null, st.label)
@@ -124,15 +154,19 @@
     var items = p.items || [];
     var zones = p.zones || [];
     var selState = useState(null), selectedId = selState[0], setSelectedId = selState[1];
-    var placeState = useState({}), placements = placeState[0], setPlacements = placeState[1];
+    var placeState = useState(p.initialPlacements || {}), placements = placeState[0], setPlacements = placeState[1];
     var overState = useState(null), overZone = overState[0], setOverZone = overState[1];
-    var subState = useState(false), submitted = subState[0], setSubmitted = subState[1];
+    var subState = useState(Boolean(p.initialSubmitted)), submitted = subState[0], setSubmitted = subState[1];
+    var attemptState = useState(p.initialAttempts || 0), attempts = attemptState[0], setAttempts = attemptState[1];
+    var touchDragRef = useRef(null);
+    var suppressClickRef = useRef(0);
 
     var unplaced = items.filter(function (it) { return !placements[it.id]; });
     var allPlaced = unplaced.length === 0 && items.length > 0;
 
     function assign(itemId, zoneId) {
-      if (!itemId) return;
+      if (!itemId || submitted) return;
+      if (!items.some(function (item) { return item.id === itemId; })) return;
       setSubmitted(false);
       setPlacements(function (prev) {
         var next = Object.assign({}, prev);
@@ -146,19 +180,63 @@
       setSelectedId(null);
     }
 
+    function pointerDown(e, itemId) {
+      if (submitted || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
+      touchDragRef.current = { id: itemId, x: e.clientX, y: e.clientY, moved: false };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+
+    function pointerMove(e) {
+      var drag = touchDragRef.current;
+      if (!drag) return;
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8 && !drag.moved) return;
+      drag.moved = true;
+      var target = document.elementFromPoint(e.clientX, e.clientY);
+      var zone = target && target.closest('[data-drop-zone]');
+      setOverZone(zone ? zone.getAttribute('data-drop-zone') : null);
+    }
+
+    function pointerUp(e) {
+      var drag = touchDragRef.current;
+      touchDragRef.current = null;
+      setOverZone(null);
+      if (!drag || !drag.moved) return;
+      suppressClickRef.current = Date.now() + 400;
+      var target = document.elementFromPoint(e.clientX, e.clientY);
+      var zone = target && target.closest('[data-drop-zone]');
+      var bank = target && target.closest('[data-drop-bank]');
+      if (zone) assign(drag.id, zone.getAttribute('data-drop-zone'));
+      else if (bank) assign(drag.id, null);
+      e.preventDefault();
+    }
+
+    function selectItem(e, itemId) {
+      e.stopPropagation();
+      if (submitted || Date.now() < suppressClickRef.current) return;
+      setSelectedId(selectedId === itemId ? null : itemId);
+    }
+
     function check() {
+      if (!allPlaced || submitted) return;
       setSubmitted(true);
       var allRight = items.every(function (it) { return placements[it.id] === it.zone; });
-      if (p.onComplete) p.onComplete(allRight);
+      var nextAttempts = attempts + 1;
+      var done = allRight || nextAttempts >= 2;
+      setAttempts(nextAttempts);
+      if (p.onAttempt) p.onAttempt(placements, nextAttempts, done, true);
+      if (done && p.onComplete) p.onComplete(allRight);
     }
 
     function reset() {
       setPlacements({});
       setSelectedId(null);
+      setOverZone(null);
       setSubmitted(false);
+      if (p.onAttempt) p.onAttempt({}, attempts, false, false);
     }
 
     var allCorrect = submitted && items.every(function (it) { return placements[it.id] === it.zone; });
+    var finished = submitted && (allCorrect || attempts >= 2);
 
     return h('div', { className: 'ag-dnd' },
       h('div', null,
@@ -168,26 +246,34 @@
 
       h('div', {
         className: 'ag-dnd-bank',
-        'aria-label': 'Unassigned items',
+        'data-drop-bank': 'true',
+        'aria-label': selectedId ? 'Return selected item to unassigned items' : 'Unassigned items',
+        onClick: function () { if (selectedId) assign(selectedId, null); },
         onDragOver: function (e) { e.preventDefault(); },
         onDrop: function (e) {
           e.preventDefault();
+          e.stopPropagation();
           var id = e.dataTransfer.getData('text/plain');
           assign(id, null);
         }
       },
         unplaced.length === 0
-          ? h('span', { style: { color: 'var(--ink-muted)', fontSize: '15px', alignSelf: 'center' } }, 'All items assigned. Select Check answers below.')
+          ? h('span', { style: { color: 'var(--ink-muted)', fontSize: '15px', alignSelf: 'center' } }, selectedId ? 'Select this area to return the selected item to the bank.' : 'All items assigned. Select Check answers below.')
           : unplaced.map(function (it) {
             var isSel = selectedId === it.id;
             return h('button', {
               key: it.id,
               type: 'button',
-              draggable: true,
+              draggable: !submitted,
+              disabled: submitted,
               className: 'ag-dnd-chip' + (isSel ? ' is-selected' : ''),
               'aria-pressed': isSel,
               onDragStart: function (e) { e.dataTransfer.setData('text/plain', it.id); setSelectedId(it.id); },
-              onClick: function () { setSelectedId(isSel ? null : it.id); }
+              onPointerDown: function (e) { pointerDown(e, it.id); },
+              onPointerMove: pointerMove,
+              onPointerUp: pointerUp,
+              onPointerCancel: function () { touchDragRef.current = null; setOverZone(null); },
+              onClick: function (e) { selectItem(e, it.id); }
             }, it.label);
           })
       ),
@@ -199,10 +285,12 @@
           return h('div', {
             key: z.id,
             className: 'ag-dnd-zone' + toneClass + (overZone === z.id ? ' is-over' : ''),
+            'data-drop-zone': z.id,
             onDragOver: function (e) { e.preventDefault(); setOverZone(z.id); },
             onDragLeave: function () { setOverZone(null); },
             onDrop: function (e) {
               e.preventDefault();
+              e.stopPropagation();
               setOverZone(null);
               var id = e.dataTransfer.getData('text/plain') || selectedId;
               assign(id, z.id);
@@ -211,24 +299,40 @@
             h('button', {
               type: 'button',
               className: 'ag-dnd-zone-btn',
+              disabled: submitted || !selectedId,
+              'aria-label': selectedId ? 'Place selected item in ' + z.title : z.title + ' drop zone',
               onClick: function () { if (selectedId) assign(selectedId, z.id); }
             },
               h('span', null, z.title),
-              selectedId
-                ? h('span', { style: { fontSize: '13px', color: 'var(--charter)' } }, 'Place here')
-                : h('span', { className: 'ag-dnd-count' }, String(zoneItems.length))
+              h('span', { className: 'ag-dnd-count' }, String(zoneItems.length))
             ),
             h('div', { className: 'ag-dnd-placed' },
               zoneItems.map(function (it) {
                 return h('button', {
                   key: it.id,
                   type: 'button',
-                  className: 'ag-dnd-chip',
-                  title: 'Select to move back to bank',
-                  onClick: function () { assign(it.id, null); }
+                  draggable: !submitted,
+                  disabled: submitted,
+                  className: 'ag-dnd-chip' + (selectedId === it.id ? ' is-selected' : ''),
+                  'aria-pressed': selectedId === it.id,
+                  title: 'Drag to another zone, or select this item and then a zone. Press Delete to return to the bank.',
+                  onDragStart: function (e) {
+                    e.dataTransfer.setData('text/plain', it.id);
+                    setSelectedId(it.id);
+                  },
+                  onPointerDown: function (e) { pointerDown(e, it.id); },
+                  onPointerMove: pointerMove,
+                  onPointerUp: pointerUp,
+                  onPointerCancel: function () { touchDragRef.current = null; setOverZone(null); },
+                  onKeyDown: function (e) {
+                    if (e.key === 'Delete' || e.key === 'Backspace') {
+                      e.preventDefault();
+                      assign(it.id, null);
+                    }
+                  },
+                  onClick: function (e) { selectItem(e, it.id); }
                 },
-                  h('span', { style: { flex: 1 } }, it.label),
-                  h(G.Icon, { name: 'x', size: 14 })
+                  h('span', { style: { flex: 1 } }, it.label)
                 );
               })
             )
@@ -237,32 +341,112 @@
       ),
 
       h('div', { className: 'ag-row' },
-        h(G.Button, { variant: 'primary', disabled: !allPlaced, onClick: check }, 'Check answers'),
-        h(G.Button, { variant: 'secondary', onClick: reset }, 'Reset')
+        !submitted && h(G.Button, { variant: 'primary', disabled: !allPlaced, onClick: check }, 'Check answers'),
+        submitted && !finished && h(G.Button, { variant: 'secondary', onClick: reset }, 'Try again')
       ),
 
       submitted && h(G.Feedback, { correct: allCorrect },
         allCorrect
           ? (p.feedbackCorrect || 'Correct. Every item is matched to the right governance category.')
-          : (p.feedbackIncorrect || 'Not quite. Review the items and try moving any mismatched cards.')
+          : (!finished ? 'Not quite. You have one attempt remaining. Select Try again to change your answers.'
+            : (p.feedbackIncorrect || 'Review the correct answers below.'))
+      ),
+      finished && !allCorrect && h('div', null,
+        h('h3', { className: 'ag-h3' }, 'Correct answers'),
+        h('ul', null, items.map(function (item) {
+          var zone = zones.filter(function (z) { return z.id === item.zone; })[0];
+          return h('li', { key: item.id }, item.label + ': ' + (zone ? zone.title : item.zone));
+        }))
       )
     );
   }
 
   /* ---------- VideoPlaceholder (Wistia embed) ---------- */
   function VideoPlaceholder(p) {
+    var videoHostRef = useRef(null);
+    var onCompleteRef = useRef(p.onComplete);
+    onCompleteRef.current = p.onComplete;
+
+    useEffect(function () {
+      if (!p.embedUrl || !p.videoId) return;
+
+      var video = null;
+      var completed = false;
+      var disposed = false;
+      function complete() {
+        if (disposed || completed) return;
+        completed = true;
+        if (onCompleteRef.current) onCompleteRef.current();
+      }
+      function onNativeEnd(event) {
+        var media = event.target;
+        if (!media || media.tagName !== 'VIDEO' || !media.ended ||
+          !Number.isFinite(media.duration) || media.duration <= 0) return;
+        complete();
+      }
+      var host = videoHostRef.current;
+      if (host) host.addEventListener('ended', onNativeEnd, true);
+      function onEnd() {
+        // Reaching the end completes the video, including after seeking.
+        complete();
+      }
+
+      window._wq = window._wq || [];
+      var embedConfig = {
+        id: p.videoId,
+        options: {
+          controlsVisibleOnLoad: true,
+          playbar: true,
+          playButton: true,
+          settingsControl: true,
+          playbackRateControl: true,
+          volumeControl: true,
+          fullscreenButton: true,
+          endVideoBehavior: 'default'
+        },
+        onReady: function (player) {
+          if (disposed) return;
+          video = player;
+          video.bind('end', onEnd);
+          if (video.state && video.state() === 'ended') onEnd();
+        }
+      };
+      window._wq.push(embedConfig);
+
+      if (!document.querySelector('script[data-wistia-e-v1]')) {
+        var script = document.createElement('script');
+        script.src = 'https://fast.wistia.net/assets/external/E-v1.js';
+        script.async = true;
+        script.setAttribute('data-wistia-e-v1', 'true');
+        document.head.appendChild(script);
+      }
+
+      return function () {
+        disposed = true;
+        if (host) host.removeEventListener('ended', onNativeEnd, true);
+        window._wq.push({ revoke: embedConfig });
+        if (video && video.unbind) {
+          video.unbind('end', onEnd);
+        }
+      };
+    }, [p.videoId, p.embedUrl]);
+
     return h('div', {
+      ref: videoHostRef,
       className: 'ag-video-card',
       'data-wistia-slot': p.slotId || 'wistia-video'
     },
       p.embedUrl
         ? h('div', { className: 'ag-video-embed' },
-          h('iframe', {
-            src: p.embedUrl,
-            title: p.title || 'Course video',
-            className: 'ag-video-iframe',
-            allow: 'autoplay; fullscreen',
-            allowFullScreen: true
+          h('div', { className: 'ag-video-loading', 'aria-hidden': 'true' },
+            h(G.Icon, { name: 'play', size: 24 }),
+            h('span', null, p.title || 'Loading course video…')
+          ),
+          h('div', {
+            className: 'wistia_embed wistia_async_' + p.videoId + ' videoFoam=true',
+            style: { width: '100%', height: '100%', position: 'relative', zIndex: 2 },
+            role: 'group',
+            'aria-label': p.title || 'Course video'
           })
         )
         : h('div', { className: 'ag-video-stage' },
@@ -284,8 +468,8 @@
   /* ---------- MultiKnowledgeCheck (Multiple-response checkboxes) ---------- */
   function MultiKnowledgeCheck(p) {
     var options = p.options || [];
-    var selState = useState({}), chosen = selState[0], setChosen = selState[1];
-    var subState = useState(false), submitted = subState[0], setSubmitted = subState[1];
+    var selState = useState(p.initialChosen || {}), chosen = selState[0], setChosen = selState[1];
+    var subState = useState(Boolean(p.initialSubmitted)), submitted = subState[0], setSubmitted = subState[1];
 
     var anyChosen = Object.keys(chosen).some(function (k) { return chosen[k]; });
     var isCorrect = submitted && options.every(function (o, i) {
@@ -294,11 +478,10 @@
 
     function toggle(idx) {
       if (submitted) return;
-      setChosen(function (prev) {
-        var next = Object.assign({}, prev);
-        next[idx] = !next[idx];
-        return next;
-      });
+      var next = Object.assign({}, chosen);
+      next[idx] = !next[idx];
+      setChosen(next);
+      if (p.onSelectionChange) p.onSelectionChange(next);
     }
 
     function onSubmit(e) {
@@ -308,7 +491,7 @@
       var allRight = options.every(function (o, i) {
         return Boolean(o.correct) === Boolean(chosen[i]);
       });
-      if (p.onSubmitResult) p.onSubmitResult(allRight);
+      if (p.onSubmitResult) p.onSubmitResult(allRight, chosen);
     }
 
     return h('form', { className: 'ag-kc', onSubmit: onSubmit },
@@ -321,7 +504,7 @@
           options.map(function (o, i) {
             var isPicked = Boolean(chosen[i]);
             var state = '';
-            if (submitted) {
+            if (submitted && !p.hideAnswerFeedback) {
               if (o.correct) state = 'is-correct';
               else if (isPicked) state = 'is-incorrect';
             }
@@ -337,7 +520,7 @@
               }),
               h('span', { className: 'ag-choice-mark', 'aria-hidden': 'true' }, String.fromCharCode(65 + i)),
               h('span', { className: 'ag-choice-text' }, o.text),
-              submitted && o.correct && h('span', { className: 'ag-choice-tag' },
+              submitted && !p.hideAnswerFeedback && o.correct && h('span', { className: 'ag-choice-tag' },
                 h(G.Icon, { name: 'check', size: 16 }),
                 'Required'
               )
@@ -346,7 +529,9 @@
         )
       ),
       submitted
-        ? h(G.Feedback, { correct: isCorrect }, isCorrect ? p.feedbackCorrect : p.feedbackIncorrect)
+        ? (p.hideAnswerFeedback
+          ? h('p', { className: 'ag-kc-recorded', role: 'status' }, 'Response recorded.')
+          : h(G.Feedback, { correct: isCorrect }, isCorrect ? p.feedbackCorrect : p.feedbackIncorrect))
         : h('div', { className: 'ag-kc-actions' },
           h(G.Button, { variant: 'primary', type: 'submit', disabled: !anyChosen }, 'Submit')
         )
@@ -366,17 +551,25 @@
   function DecisionFlow(p) {
     var steps = p.steps || [];
     var s = useState(0), active = s[0], setActive = s[1];
+    var v = useState(steps.length ? { 0: true } : {}), visited = v[0], setVisited = v[1];
     var cur = steps[active] || {};
 
+    function activate(idx) {
+      setActive(idx);
+      var next = Object.assign({}, visited);
+      next[idx] = true;
+      setVisited(next);
+      if (p.onComplete && steps.every(function (_, i) { return next[i]; })) p.onComplete();
+    }
+
     return h('div', { className: 'ag-decision', 'aria-label': p.label || 'Decision flow' },
-      h('div', { className: 'ag-decision-steps', role: 'navigation', 'aria-label': 'Decision steps' },
+      h('div', { className: 'ag-decision-steps', role: 'list', 'aria-label': 'Decision steps' },
         steps.map(function (st, idx) {
-          return h('button', {
+          return h('div', {
             key: st.n || idx,
-            type: 'button',
-            className: 'ag-decision-btn',
-            'aria-current': idx === active ? 'step' : undefined,
-            onClick: function () { setActive(idx); }
+            role: 'listitem',
+            className: 'ag-decision-step',
+            'aria-current': idx === active ? 'step' : undefined
           },
             h('span', { className: 'ag-flow-num' }, st.n || String(idx + 1)),
             h('span', { style: { flex: 1 } }, st.short || st.q)
@@ -394,12 +587,12 @@
           h(G.Button, {
             variant: 'secondary',
             disabled: active === 0,
-            onClick: function () { setActive(Math.max(0, active - 1)); }
+            onClick: function () { activate(Math.max(0, active - 1)); }
           }, 'Previous step'),
           h(G.Button, {
             variant: 'primary',
             disabled: active >= steps.length - 1,
-            onClick: function () { setActive(Math.min(steps.length - 1, active + 1)); }
+            onClick: function () { activate(Math.min(steps.length - 1, active + 1)); }
           }, 'Next step')
         )
       )
@@ -407,7 +600,7 @@
   }
 
   /* ---------- RiskSimulator (Interactive Appendix A Practice Simulator) ---------- */
-  function RiskSimulator() {
+  function RiskSimulator(p) {
     var emptyState = {
       toolOk: null,
       redData: null,
@@ -417,13 +610,16 @@
     };
     var s = useState(emptyState);
     var state = s[0], setState = s[1];
+    var touchedState = useState({}), touched = touchedState[0], setTouched = touchedState[1];
 
     function setField(key, val) {
-      setState(function (prev) {
-        var next = Object.assign({}, prev);
-        next[key] = val;
-        return next;
-      });
+      var next = Object.assign({}, state);
+      next[key] = val;
+      setState(next);
+      var nextTouched = Object.assign({}, touched);
+      nextTouched[key] = true;
+      setTouched(nextTouched);
+      if (p.onComplete && Object.keys(emptyState).every(function (field) { return nextTouched[field]; })) p.onComplete();
     }
 
     var allAnswered = Boolean(state.toolOk && state.redData && state.noReview && state.likeness && state.clientWork);
@@ -435,7 +631,7 @@
     var title = 'Awaiting answers';
     var triggeredBy = '';
     var reason = 'Answer all five practice questions on the left to see your zone classification. Any explicit Red trigger stops immediately.';
-    var action = 'Select an option for each question, or select "Load example" to preview a cleared-client scenario.';
+    var action = 'Select an option for each question, or select "Load example" to preview a scenario with a cleared client.';
 
     if (state.toolOk === 'no' || state.toolOk === 'unsure') {
       zone = 'red';
@@ -451,7 +647,7 @@
       triggeredBy = 'Triggered by Q2: ' + (state.redData === 'unsure' ? '"Not sure"' : '"Yes"');
       reason = state.redData === 'unsure'
         ? '"Not sure" on Red-zone data counts as Red.'
-        : 'Use case involves Red-zone data (personal/learner data, credentials/API keys, internal strategy docs, or non-cleared client material).';
+        : 'Use case involves Red-zone data (personal/learner data, credentials/API keys, internal strategy docs or non-cleared client material).';
       action = 'Stop. Remove or anonymise Red-zone data, or ask the AI Review Group for an approved path. Credentials/keys can never be excepted.';
     } else if (state.noReview === 'yes' || state.noReview === 'unsure') {
       zone = 'red';
@@ -459,7 +655,7 @@
       triggeredBy = 'Triggered by Q3: ' + (state.noReview === 'unsure' ? '"Not sure"' : '"Yes"');
       reason = state.noReview === 'unsure'
         ? '"Not sure" on human review counts as Red.'
-        : 'Output could reach a client or learner without documented human review.';
+        : 'The output could reach a client or learner without documented human review.';
       action = 'Add a named human reviewer before any output moves to the next stage.';
     } else if (state.likeness === 'no_consent') {
       zone = 'red';
@@ -474,15 +670,15 @@
         ? 'Triggered by Q4: "Yes (written consent)"'
         : ('Triggered by Q5: ' + (state.clientWork === 'unsure' ? '"Not sure"' : '"Yes"'));
       reason = state.likeness === 'with_consent'
-        ? 'Real person\'s voice/likeness with documented written consent is Amber at least.'
-        : 'Touches cleared-client confidential content or produces a client/learner-facing deliverable.';
-      action = 'Use a dedicated client Project, obtain AI Review Group approval, SME validation, documented human sign-off, designated authority approval, and log in the Use Case Log.';
+        ? 'Real person\'s voice/likeness with documented written consent is at least Amber.'
+        : 'Touches confidential content from a cleared client or produces a client- or learner-facing final deliverable.';
+      action = 'Use a dedicated client Project, obtain AI Review Group approval, SME validation, documented human sign-off, designated authority approval and log in the Use Case Log.';
     } else if (allAnswered) {
       zone = 'green';
       title = 'Green · Low Risk';
       triggeredBy = 'All 5 checks passed (no Red or Amber triggers)';
       reason = 'Internal or non-confidential work on an approved tool with human review and no client, learner or likeness triggers.';
-      action = 'Confirm with your Business Owner, check the tool is approved, tell your team lead, and register in the AI Inventory.';
+      action = 'Confirm with the Business Owner, check that the tool is approved, inform your team lead and register it in the AI Inventory.';
     } else if (answeredCount > 0) {
       triggeredBy = answeredCount + ' of 5 questions answered';
       reason = 'No Red trigger detected so far, but all 5 questions must be answered before a Green or Amber verdict can be confirmed.';
@@ -492,17 +688,17 @@
     var rows = [
       {
         key: 'toolOk',
-        label: '1. Is the tool on the Approved Register (and client cleared if client material)?',
+        label: '1. Is the tool on the register, and for client material, is the client cleared?',
         opts: [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }, { v: 'unsure', l: 'Not sure' }]
       },
       {
         key: 'redData',
-        label: '2. Does it use Red-zone data (learner PII, API keys, strategy docs)?',
+        label: '2. Does it use Red-zone data?',
         opts: [{ v: 'no', l: 'No' }, { v: 'yes', l: 'Yes' }, { v: 'unsure', l: 'Not sure' }]
       },
       {
         key: 'noReview',
-        label: '3. Could output reach a client or learner without documented human review?',
+        label: '3. Could the output reach a client or learner without documented human review?',
         opts: [{ v: 'no', l: 'No' }, { v: 'yes', l: 'Yes' }, { v: 'unsure', l: 'Not sure' }]
       },
       {
@@ -512,7 +708,7 @@
       },
       {
         key: 'clientWork',
-        label: '5. Does it touch cleared-client content or produce a final deliverable?',
+        label: '5. Does it touch confidential content from a cleared client or produce a final deliverable?',
         opts: [{ v: 'no', l: 'No' }, { v: 'yes', l: 'Yes' }, { v: 'unsure', l: 'Not sure' }]
       }
     ];
@@ -559,8 +755,70 @@
           h(G.Button, {
             variant: 'secondary',
             disabled: answeredCount === 0,
-            onClick: function () { setState(emptyState); }
+            onClick: function () { setState(emptyState); setTouched({}); }
           }, 'Reset')
+        )
+      )
+    );
+  }
+
+  /* ---------- TopicExplorer (Master-Detail for Lesson 7 / P04) ---------- */
+  function TopicExplorer(p) {
+    var topics = p.topics || [];
+    var s = useState(0), active = s[0], setActive = s[1];
+    var v = useState(topics.length ? { 0: true } : {}), visited = v[0], setVisited = v[1];
+
+    function pick(idx) {
+      setActive(idx);
+      var next = Object.assign({}, visited);
+      next[idx] = true;
+      setVisited(next);
+      if (p.onComplete && topics.every(function (_, i) { return next[i]; })) p.onComplete();
+    }
+
+    var cur = topics[active] || {};
+    var visitedCount = Object.keys(visited).length;
+
+    return h('div', null,
+      h('p', { style: { margin: '0 0 10px', fontSize: '14px', fontWeight: 600, color: 'var(--ink-muted)' } },
+        visitedCount + ' of ' + topics.length + ' topics reviewed'
+      ),
+      h('div', { className: 'ed-explorer' },
+        h('nav', { className: 'ed-explorer-rail', 'aria-label': p.label || 'Governance topics' },
+          topics.map(function (t, idx) {
+            var isVis = !!visited[idx];
+            return h('button', {
+              key: t.id || idx,
+              type: 'button',
+              className: 'ed-explorer-item',
+              'aria-current': active === idx ? 'step' : undefined,
+              onClick: function () { pick(idx); }
+            },
+              h(G.Icon, { name: t.icon || 'book', size: 16 }),
+              h('span', { style: { flex: 1 } }, t.short || t.title),
+              isVis && h(G.Icon, { name: 'check', size: 15 })
+            );
+          })
+        ),
+        h('article', { className: 'ed-explorer-detail', 'aria-live': 'polite' },
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+            h('span', { className: 'ag-eyebrow' }, 'Topic ' + (active + 1) + ' of ' + topics.length),
+            h('h2', { className: 'ag-h2', style: { margin: 0 } }, cur.title),
+            h('p', { style: { margin: 0, fontSize: '16px', lineHeight: 1.65, color: 'var(--ink)', maxWidth: '68ch' } }, cur.body),
+            cur.extra && cur.extra
+          ),
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', paddingTop: '14px', borderTop: '1px solid var(--border-subtle)' } },
+            h(G.Button, {
+              variant: 'secondary',
+              disabled: active === 0,
+              onClick: function () { pick(Math.max(0, active - 1)); }
+            }, 'Previous topic'),
+            h(G.Button, {
+              variant: 'primary',
+              disabled: active >= topics.length - 1,
+              onClick: function () { pick(Math.min(topics.length - 1, active + 1)); }
+            }, 'Next topic')
+          )
         )
       )
     );
@@ -575,6 +833,7 @@
     MultiKnowledgeCheck: MultiKnowledgeCheck,
     AptaraLogo: AptaraLogo,
     DecisionFlow: DecisionFlow,
-    RiskSimulator: RiskSimulator
+    RiskSimulator: RiskSimulator,
+    TopicExplorer: TopicExplorer
   };
 })(window);

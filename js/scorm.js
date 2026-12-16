@@ -1,6 +1,7 @@
 /* ==========================================================================
-   AI Governance Training — Persistence & SCORM 1.2 Adapter
-   Falls back cleanly to localStorage when running outside an LMS.
+   AI Governance Training — Persistence & Dual SCORM 2004 / 1.2 Adapter
+   Prefers SCORM 2004 (API_1484_11), falls back to SCORM 1.2 (API) and
+   localStorage when running outside an LMS.
    ========================================================================== */
 
 (function (global) {
@@ -8,30 +9,53 @@
 
   var STORAGE_KEY = 'aigov.wbt.state.v1';
   var THEME_KEY = 'aigov.theme';
-  var api = null;
+  var api2004 = null;
+  var api12 = null;
+  var terminated = false;
 
-  function findSCORM12API(win) {
+  function findAPIInWindowChain(win, prop) {
     var attempts = 0;
-    while (win && !win.API && win.parent && win.parent !== win && attempts < 10) {
+    while (win && !win[prop] && win.parent && win.parent !== win && attempts < 10) {
       attempts++;
       win = win.parent;
     }
-    return (win && win.API) ? win.API : null;
+    return (win && win[prop]) ? win[prop] : null;
+  }
+
+  function findAPI(prop) {
+    return findAPIInWindowChain(window, prop) ||
+      (window.opener ? findAPIInWindowChain(window.opener, prop) : null);
   }
 
   function init() {
     try {
-      api = findSCORM12API(window) || (window.opener ? findSCORM12API(window.opener) : null);
-      if (api && typeof api.LMSInitialize === 'function') {
-        api.LMSInitialize('');
-        var status = api.LMSGetValue('cmi.core.lesson_status');
+      api2004 = findAPI('API_1484_11');
+      if (api2004 && typeof api2004.Initialize === 'function') {
+        api2004.Initialize('');
+        var cStatus = api2004.GetValue('cmi.completion_status');
+        if (!cStatus || cStatus === 'unknown' || cStatus === 'not attempted') {
+          api2004.SetValue('cmi.completion_status', 'incomplete');
+        }
+        api2004.SetValue('cmi.exit', 'suspend');
+        api2004.Commit('');
+        return;
+      }
+    } catch (e) {
+      api2004 = null;
+    }
+
+    try {
+      api12 = findAPI('API');
+      if (api12 && typeof api12.LMSInitialize === 'function') {
+        api12.LMSInitialize('');
+        var status = api12.LMSGetValue('cmi.core.lesson_status');
         if (!status || status === 'not attempted') {
-          api.LMSSetValue('cmi.core.lesson_status', 'incomplete');
-          api.LMSCommit('');
+          api12.LMSSetValue('cmi.core.lesson_status', 'incomplete');
+          api12.LMSCommit('');
         }
       }
     } catch (e) {
-      api = null;
+      api12 = null;
     }
   }
 
@@ -40,18 +64,28 @@
       currentIndex: 0,
       maxReachedIndex: 0,
       completedScreens: {},
+      gateProgress: {},
       answers: {},
+      kcResponses: {},
       score: null
     };
 
-    try {
-      if (api && typeof api.LMSGetValue === 'function') {
-        var suspend = api.LMSGetValue('cmi.suspend_data');
-        if (suspend) {
-          return Object.assign({}, defaultState, JSON.parse(suspend));
+    if (api2004 || api12) {
+      try {
+        if (api2004 && typeof api2004.GetValue === 'function') {
+          var suspend2004 = api2004.GetValue('cmi.suspend_data');
+          if (suspend2004) {
+            return Object.assign({}, defaultState, JSON.parse(suspend2004));
+          }
+        } else if (api12 && typeof api12.LMSGetValue === 'function') {
+          var suspend12 = api12.LMSGetValue('cmi.suspend_data');
+          if (suspend12) {
+            return Object.assign({}, defaultState, JSON.parse(suspend12));
+          }
         }
-      }
-    } catch (e) { /* ignore and fall back */ }
+      } catch (e) { /* ignore invalid LMS state and start fresh */ }
+      return defaultState;
+    }
 
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -70,10 +104,15 @@
     } catch (e) { /* ignore */ }
 
     try {
-      if (api && typeof api.LMSSetValue === 'function') {
-        api.LMSSetValue('cmi.suspend_data', serialized);
-        api.LMSSetValue('cmi.core.lesson_location', String(state.currentIndex || 0));
-        api.LMSCommit('');
+      if (api2004 && typeof api2004.SetValue === 'function') {
+        api2004.SetValue('cmi.suspend_data', serialized);
+        api2004.SetValue('cmi.location', String(state.currentIndex || 0));
+        api2004.SetValue('cmi.exit', 'suspend');
+        api2004.Commit('');
+      } else if (api12 && typeof api12.LMSSetValue === 'function') {
+        api12.LMSSetValue('cmi.suspend_data', serialized);
+        api12.LMSSetValue('cmi.core.lesson_location', String(state.currentIndex || 0));
+        api12.LMSCommit('');
       }
     } catch (e) { /* ignore */ }
   }
@@ -85,27 +124,60 @@
   }
 
   function reportCompletion(score, passMark) {
-    var passed = score >= (passMark || 80);
+    var numericScore = Math.max(0, Math.min(100, Number(score) || 0));
+    var passed = numericScore >= (passMark || 88);
+    var scaled = (numericScore / 100).toFixed(4);
+
     try {
-      if (api && typeof api.LMSSetValue === 'function') {
-        api.LMSSetValue('cmi.core.score.raw', String(score));
-        api.LMSSetValue('cmi.core.score.min', '0');
-        api.LMSSetValue('cmi.core.score.max', '100');
-        api.LMSSetValue('cmi.core.lesson_status', passed ? 'passed' : 'failed');
-        api.LMSCommit('');
+      if (api2004 && typeof api2004.SetValue === 'function') {
+        api2004.SetValue('cmi.score.min', '0');
+        api2004.SetValue('cmi.score.max', '100');
+        api2004.SetValue('cmi.score.raw', String(numericScore));
+        api2004.SetValue('cmi.score.scaled', scaled);
+        api2004.SetValue('cmi.completion_status', passed ? 'completed' : 'incomplete');
+        api2004.SetValue('cmi.success_status', passed ? 'passed' : 'failed');
+        api2004.SetValue('cmi.exit', passed ? 'normal' : 'suspend');
+        api2004.Commit('');
+      } else if (api12 && typeof api12.LMSSetValue === 'function') {
+        api12.LMSSetValue('cmi.core.score.raw', String(numericScore));
+        api12.LMSSetValue('cmi.core.score.min', '0');
+        api12.LMSSetValue('cmi.core.score.max', '100');
+        api12.LMSSetValue('cmi.core.lesson_status', passed ? 'passed' : 'failed');
+        api12.LMSCommit('');
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function resetStatus() {
+    try {
+      if (api2004 && typeof api2004.SetValue === 'function') {
+        api2004.SetValue('cmi.completion_status', 'incomplete');
+        api2004.SetValue('cmi.success_status', 'unknown');
+        api2004.SetValue('cmi.exit', 'suspend');
+        api2004.Commit('');
+      } else if (api12 && typeof api12.LMSSetValue === 'function') {
+        api12.LMSSetValue('cmi.core.lesson_status', 'incomplete');
+        api12.LMSCommit('');
       }
     } catch (e) { /* ignore */ }
   }
 
   function finish() {
+    if (terminated) return;
+    terminated = true;
     try {
-      if (api && typeof api.LMSFinish === 'function') {
-        api.LMSFinish('');
+      if (api2004 && typeof api2004.Terminate === 'function') {
+        api2004.Commit('');
+        api2004.Terminate('');
+      } else if (api12 && typeof api12.LMSFinish === 'function') {
+        api12.LMSCommit('');
+        api12.LMSFinish('');
       }
     } catch (e) { /* ignore */ }
   }
 
   window.addEventListener('beforeunload', finish);
+  window.addEventListener('unload', finish);
 
   global.AIGovStorage = {
     init: init,
@@ -113,6 +185,13 @@
     saveState: saveState,
     saveTheme: saveTheme,
     reportCompletion: reportCompletion,
-    isLMSConnected: function () { return Boolean(api); }
+    resetStatus: resetStatus,
+    finish: finish,
+    getSCORMVersion: function () {
+      if (api2004) return '2004';
+      if (api12) return '1.2';
+      return null;
+    },
+    isLMSConnected: function () { return Boolean(api2004 || api12); }
   };
 })(window);

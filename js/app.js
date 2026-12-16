@@ -19,18 +19,80 @@
 
   Storage.init();
 
+  function newQuizSeed() {
+    return Math.floor(Math.random() * 2147483646) + 1;
+  }
+
+  function loadCourseState() {
+    var state = Storage.loadState();
+    var resumeAssessment = Storage.isLMSConnected();
+    state.kcResponses = Object.assign({}, state.kcResponses || {});
+    state.completedScreens = Object.assign({}, state.completedScreens || {});
+    state.gateProgress = Object.assign({}, state.gateProgress || {});
+    Course.screens.forEach(function (screen, index) {
+      // Earlier lesson pages were passed through the LMS navigation gates.
+      // Recover their access if an older build cleared the completion flags.
+      if (resumeAssessment && screen.topicId !== 't10' && index < (state.maxReachedIndex || 0)) {
+        state.completedScreens[screen.id] = true;
+      }
+      if (screen.gateOnInteraction) delete state.gateProgress[screen.id];
+      // LMS attempts resume; local launches begin with a fresh assessment.
+      if (screen.topicId === 't10') {
+        if (!resumeAssessment) {
+          if (screen.type === 'check') delete state.kcResponses[screen.id.slice(-3)];
+          delete state.completedScreens[screen.id];
+        }
+        return;
+      }
+      if (screen.type !== 'check' && screen.id !== 's04-zones-sort') return;
+      var responseId = screen.id === 's04-zones-sort' ? 'sort-l3' : screen.checkId;
+      if (responseId) delete state.kcResponses[responseId];
+      // Reset practice presentation without discarding earned navigation access.
+      delete state.gateProgress[screen.id];
+    });
+    if (!resumeAssessment) {
+      state.currentIndex = 0;
+      state.maxReachedIndex = 0;
+      state.completedScreens = {};
+      state.gateProgress = {};
+      state.kcResponses = {};
+      state.videoCompletions = {};
+      state.answers = {};
+      state.score = null;
+      state.passedAssessmentScore = null;
+    }
+    return state;
+  }
+
   function CourseShell() {
-    var saved = useRef(Storage.loadState()).current;
-    var [currentIndex, setCurrentIndex] = useState(
-      Math.min(Math.max(0, saved.currentIndex || 0), Course.screens.length - 1)
-    );
+    var savedRef = useRef(null);
+    if (!savedRef.current) savedRef.current = loadCourseState();
+    var saved = savedRef.current;
+    var [quizSeed, setQuizSeed] = useState(saved.quizSeed || newQuizSeed());
+    if (Course.shuffleAssessment) Course.shuffleAssessment(quizSeed);
+    // Resume from the SCORM bookmark in an LMS. Standalone/local launches
+    // always begin at the Launch Page, regardless of browser-stored location.
+    var [currentIndex, setCurrentIndex] = useState(Storage.isLMSConnected()
+      ? Math.min(Math.max(0, saved.currentIndex || 0), Course.screens.length - 1)
+      : 0);
     var [maxReachedIndex, setMaxReachedIndex] = useState(
       Math.min(Math.max(currentIndex, saved.maxReachedIndex || 0), Course.screens.length - 1)
     );
     var [completedScreens, setCompletedScreens] = useState(saved.completedScreens || {});
+    var [videoCompletions, setVideoCompletions] = useState(
+      Storage.isLMSConnected() ? (saved.videoCompletions || {}) : {}
+    );
+    var [gateProgress, setGateProgress] = useState(saved.gateProgress || {});
     var [answers, setAnswers] = useState(saved.answers || {});
+    var [kcResponses, setKcResponses] = useState(saved.kcResponses || {});
     var [score, setScore] = useState(saved.score);
+    var [passedAssessmentScore, setPassedAssessmentScore] = useState(
+      saved.passedAssessmentScore != null ? saved.passedAssessmentScore :
+        (Object.keys(saved.answers || {}).length === Course.totalQuestions && saved.score >= Course.passMark ? saved.score : null)
+    );
+    var assessmentPassed = passedAssessmentScore != null && passedAssessmentScore >= Course.passMark;
     var [menuOpen, setMenuOpen] = useState(false);
+    var [resumePromptOpen, setResumePromptOpen] = useState(false);
     var [quickCardOpen, setQuickCardOpen] = useState(false);
     var [reviewerMode, setReviewerMode] = useState(false);
 
@@ -42,6 +104,7 @@
     var quickCardCloseRef = useRef(null);
     var wasQuickCardOpen = useRef(false);
     var isLMS = Storage.isLMSConnected();
+    var reviewerEnabled = reviewerMode && !isLMS;
 
     var screen = Course.screens[currentIndex];
     var currentTopicIdx = Course.topics.findIndex(function (t) { return t.id === screen.topicId; });
@@ -53,10 +116,15 @@
         currentIndex: currentIndex,
         maxReachedIndex: maxReachedIndex,
         completedScreens: completedScreens,
+        videoCompletions: videoCompletions,
+        gateProgress: gateProgress,
         answers: answers,
-        score: score
+        kcResponses: kcResponses,
+        score: score,
+        passedAssessmentScore: passedAssessmentScore,
+        quizSeed: quizSeed
       });
-    }, [currentIndex, maxReachedIndex, completedScreens, answers, score]);
+    }, [currentIndex, maxReachedIndex, completedScreens, videoCompletions, gateProgress, answers, kcResponses, score, passedAssessmentScore, quizSeed]);
 
     // Sync theme changes made by ThemeToggle into localStorage
     useEffect(function () {
@@ -68,10 +136,17 @@
       return function () { observer.disconnect(); };
     }, []);
 
-    // Scroll stage to top & move focus to main content on screen transition
+    // Scroll stage to top & move focus to the new screen heading. Keeping the
+    // heading out of the normal tab sequence still lets keyboard users continue
+    // to the page controls with Tab after hearing the screen title.
     useEffect(function () {
       if (stageRef.current) stageRef.current.scrollTop = 0;
-      if (headingFocusRef.current) headingFocusRef.current.focus({ preventScroll: true });
+      if (headingFocusRef.current) {
+        var heading = headingFocusRef.current.querySelector('h1');
+        var focusTarget = heading || headingFocusRef.current;
+        if (heading) heading.setAttribute('tabindex', '-1');
+        focusTarget.focus({ preventScroll: true });
+      }
     }, [currentIndex]);
 
     // Close lesson popover or quick card modal on Escape or outside click
@@ -127,7 +202,7 @@
       }
     }, [quickCardOpen]);
 
-    // Reviewer shortcut (standalone preview only): Ctrl+~ unlocks all screens & topics
+    // Temporary reviewer shortcuts are available only outside an LMS.
     useEffect(function () {
       if (isLMS) return;
       function onShortcut(e) {
@@ -138,27 +213,62 @@
         }
         if (reviewerMode && e.ctrlKey && e.key === 'ArrowRight') {
           e.preventDefault();
-          setCurrentIndex(function (idx) {
-            var next = Math.min(idx + 1, Course.screens.length - 1);
-            setMaxReachedIndex(function (prev) { return Math.max(prev, next); });
-            return next;
-          });
+          goNext();
         } else if (reviewerMode && e.ctrlKey && e.key === 'ArrowLeft') {
           e.preventDefault();
-          setCurrentIndex(function (idx) { return Math.max(idx - 1, 0); });
+          goBack();
         }
       }
       window.addEventListener('keydown', onShortcut);
       return function () { window.removeEventListener('keydown', onShortcut); };
-    }, [reviewerMode, isLMS]);
+    }, [reviewerMode, isLMS, currentIndex, gateProgress, videoCompletions, completedScreens, kcResponses]);
 
     function goTo(index) {
       var clamped = Math.min(Math.max(0, index), Course.screens.length - 1);
+      var target = Course.screens[clamped];
+      if (clamped !== currentIndex) {
+        if (target.gateOnInteraction) {
+          setGateProgress(function (prev) {
+            var next = Object.assign({}, prev);
+            delete next[target.id];
+            return next;
+          });
+        }
+        // Practice starts fresh on entry; earned completion remains separate.
+        if (target.topicId !== 't10') {
+          var responseId = target.id === 's04-zones-sort' ? 'sort-l3' :
+            (target.type === 'check' ? target.checkId : null);
+          if (responseId) {
+            setKcResponses(function (prev) {
+              var next = Object.assign({}, prev);
+              delete next[responseId];
+              return next;
+            });
+          }
+        }
+      }
       setCurrentIndex(clamped);
       setMaxReachedIndex(function (prev) { return Math.max(prev, clamped); });
     }
 
-    function goNext() {
+    function goNext(requirement) {
+      if (screen.gateUntilAssessmentComplete && assessmentPassed) {
+        var resultsIndex = Course.screens.findIndex(function (item) { return item.type === 'completion'; });
+        if (resultsIndex >= 0) goTo(resultsIndex);
+        return;
+      }
+      if (reviewerEnabled) {
+        if (currentIndex < Course.screens.length - 1) goTo(currentIndex + 1);
+        return;
+      }
+      if (typeof requirement === 'string') {
+        var requirements = screen.gateRequirements || [];
+        var progress = Object.assign({}, gateProgress[screen.id] || {});
+        progress[requirement] = true;
+        if (!requirements.every(function (item) { return progress[item]; })) return;
+        if (screen.gateVideo && !videoCompletions[screen.id]) return;
+        markGateRequirement(requirement);
+      } else if (!isScreenGateComplete(screen)) return;
       if (currentIndex < Course.screens.length - 1) {
         goTo(currentIndex + 1);
       }
@@ -168,6 +278,21 @@
       if (currentIndex > 0) {
         goTo(currentIndex - 1);
       }
+    }
+
+    function restartCourse() {
+      if (Storage.resetStatus) Storage.resetStatus();
+      setCurrentIndex(0);
+      setMaxReachedIndex(0);
+      setCompletedScreens({});
+      setVideoCompletions({});
+      setGateProgress({});
+      setAnswers({});
+      setKcResponses({});
+      setScore(null);
+      setPassedAssessmentScore(null);
+      setQuizSeed(newQuizSeed());
+      setResumePromptOpen(false);
     }
 
     function markScreenComplete(newScore) {
@@ -182,50 +307,168 @@
       }
     }
 
-    function recordAssessment(qId, isCorrect, totalQuestions) {
+    function markVideoComplete() {
+      var videoScreenId = screen.id;
+      setVideoCompletions(function (prev) {
+        var next = Object.assign({}, prev);
+        next[videoScreenId] = true;
+        return next;
+      });
+      markScreenComplete();
+    }
+
+    function updateKCResponse(qId, response) {
+      setKcResponses(function (prev) {
+        var next = Object.assign({}, prev);
+        next[qId] = response;
+        return next;
+      });
+    }
+
+    function completeKnowledgeCheck(qId, choice) {
+      updateKCResponse(qId, { choice: choice, submitted: true });
+      markScreenComplete();
+    }
+
+    function recordAssessment(qId, isCorrect, totalQuestions, response) {
+      if (assessmentPassed) return;
       var next = Object.assign({}, answers);
       next[qId] = Boolean(isCorrect);
       var correctCount = Object.keys(next).filter(function (k) { return next[k]; }).length;
       var total = totalQuestions || Course.totalQuestions || 8;
       var pct = Math.round((correctCount / total) * 100);
       setAnswers(next);
+      if (response) updateKCResponse(qId, response);
       setScore(pct);
-      Storage.reportCompletion(pct, Course.passMark);
+      // Only publish the assessment result to the LMS after every question has
+      // been submitted. This keeps interim attempts from becoming the recorded
+      // success status or score and ensures the final response writes the
+      // SCORM 2004 score and pass/fail fields together.
+      if (Object.keys(next).length >= total) {
+        if (pct >= Course.passMark) setPassedAssessmentScore(pct);
+        Storage.reportCompletion(pct, Course.passMark);
+      }
       markScreenComplete();
     }
 
-    function resetAssessment() {
+    function clearAssessmentAttempt() {
+      // Course review must retain a passed attempt, including its answer order.
+      if (assessmentPassed) return;
+      var seed = newQuizSeed();
+      if (Course.shuffleAssessment) Course.shuffleAssessment(seed);
+      setQuizSeed(seed);
       setAnswers({});
+      setKcResponses(function (prev) {
+        var next = Object.assign({}, prev);
+        Course.screens.forEach(function (s) {
+          if (s.topicId === 't10' && s.type === 'check') delete next[s.id.slice(-3)];
+        });
+        return next;
+      });
       setScore(null);
       setCompletedScreens(function (prev) {
         var next = Object.assign({}, prev);
         Course.screens.forEach(function (s) {
-          if (s.topicId === 't10' && s.type === 'check') {
+          if (s.topicId === 't10') {
             delete next[s.id];
           }
         });
         return next;
       });
+      setGateProgress(function (prev) {
+        var next = Object.assign({}, prev);
+        Course.screens.forEach(function (s) {
+          if (s.topicId === 't10') delete next[s.id];
+        });
+        return next;
+      });
+    }
+
+    function reviewCourse() {
+      clearAssessmentAttempt();
+      goTo(0);
+    }
+
+    function resetAssessment() {
+      if (assessmentPassed) return;
+      clearAssessmentAttempt();
       var firstAssessmentIdx = Course.screens.findIndex(function (s) { return s.topicId === 't10' && s.type === 'check'; });
       if (firstAssessmentIdx >= 0) goTo(firstAssessmentIdx);
     }
 
+    function markGateRequirement(requirement) {
+      if (!screen.gateOnInteraction || !requirement) return;
+      var requirements = screen.gateRequirements || [];
+      var screenProgress = Object.assign({}, gateProgress[screen.id] || {});
+      screenProgress[requirement] = true;
+      setGateProgress(function (prev) {
+        var nextProgress = Object.assign({}, prev);
+        nextProgress[screen.id] = Object.assign({}, prev[screen.id] || {});
+        nextProgress[screen.id][requirement] = true;
+        return nextProgress;
+      });
+      if (requirements.length && requirements.every(function (item) { return screenProgress[item]; })) {
+        setCompletedScreens(function (completed) {
+          if (completed[screen.id]) return completed;
+          var updated = Object.assign({}, completed);
+          updated[screen.id] = true;
+          return updated;
+        });
+      }
+    }
+
     // Build TopicMenu state from maxReachedIndex
+    function isKnowledgeCheckComplete(candidate) {
+      var checkId = candidate.checkId || (
+        candidate.topicId === 't10' && candidate.type === 'check' ? candidate.id.slice(-3) : null
+      );
+      return Boolean(checkId && kcResponses[checkId] && kcResponses[checkId].submitted);
+    }
+
+    function isScreenGateComplete(candidate) {
+      // Completed lessons stay open even when their practice UI resets on revisit.
+      // Assessment questions still require their saved submitted responses.
+      if (candidate.topicId !== 't10' && completedScreens[candidate.id]) return true;
+      if (candidate.gateUntilAssessmentComplete) {
+        if (assessmentPassed) return true;
+        var questions = Course.screens.filter(function (item) {
+          return item.topicId === 't10' && item.type === 'check';
+        });
+        return questions.length === Course.totalQuestions && questions.every(isKnowledgeCheckComplete);
+      }
+      if (candidate.gateVideo && !videoCompletions[candidate.id]) return false;
+      if (candidate.type === 'check') return isKnowledgeCheckComplete(candidate);
+      if (candidate.gateOnInteraction) {
+        var requirements = candidate.gateRequirements || [];
+        return requirements.length > 0 && requirements.every(function (item) {
+          return gateProgress[candidate.id] && gateProgress[candidate.id][item];
+        });
+      }
+      return !candidate.gate || Boolean(candidate.gateVideo && videoCompletions[candidate.id]) || Boolean(completedScreens[candidate.id]);
+    }
+
     var topicItems = Course.topics.map(function (t, idx) {
       var firstScreenIdx = Course.screens.findIndex(function (s) { return s.topicId === t.id; });
       var lastScreenIdx = Course.screens.reduce(function (acc, s, si) {
         return s.topicId === t.id ? si : acc;
       }, -1);
+      var earlierGateIncomplete = Course.screens.some(function (s, si) {
+        return si < firstScreenIdx && !isScreenGateComplete(s);
+      });
+      var completed = t.id === 't10' ? assessmentPassed : lastScreenIdx !== -1 && (
+        maxReachedIndex > lastScreenIdx ||
+        (lastScreenIdx === Course.screens.length - 1 && maxReachedIndex >= lastScreenIdx)
+      );
 
       var state = 'todo';
       if (idx === currentTopicIdx) {
         state = 'current';
-      } else if (lastScreenIdx !== -1 && maxReachedIndex > lastScreenIdx) {
-        state = 'done';
-      } else if (!reviewerMode && (firstScreenIdx === -1 || firstScreenIdx > maxReachedIndex + 1)) {
+      } else if (!reviewerEnabled && (firstScreenIdx === -1 || firstScreenIdx > maxReachedIndex + 1 || earlierGateIncomplete)) {
         state = 'locked';
+      } else if (completed) {
+        state = 'done';
       }
-      return { title: t.title, minutes: t.minutes, state: state, firstScreenIdx: firstScreenIdx };
+      return { title: t.title, minutes: t.minutes, state: state, completed: completed, firstScreenIdx: firstScreenIdx };
     });
 
     function handleTopicClick(e) {
@@ -239,134 +482,140 @@
       }
     }
 
-    var isGated = !reviewerMode && Boolean(screen.gate && !completedScreens[screen.id]);
+    var isGated = !reviewerEnabled && !isScreenGateComplete(screen);
+    var isAssessmentQuestion = screen.topicId === 't10' && screen.type === 'check';
     var isFirst = currentIndex === 0;
     var isLast = currentIndex === Course.screens.length - 1;
     var isCover = screen.type === 'cover';
-    var completionPct = maxReachedIndex === 0
+    // Viewing every screen is not completion: reserve 100% for a passed assessment.
+    var completionPct = assessmentPassed ? 100 : (maxReachedIndex === 0
       ? 0
-      : Math.min(100, Math.round((maxReachedIndex / (Course.screens.length - 1)) * 100));
+      : Math.min(99, Math.round((maxReachedIndex / (Course.screens.length - 1)) * 100)));
     var qc = Course.quickCard || {};
 
     var ctx = {
       goNext: goNext,
       goBack: goBack,
       goTo: goTo,
+      startAssessment: function () {
+        if (assessmentPassed) return;
+        var firstQuestion = Course.screens.findIndex(function (item) {
+          return item.topicId === 't10' && item.type === 'check';
+        });
+        if (firstQuestion >= 0) goTo(firstQuestion);
+      },
       markComplete: markScreenComplete,
+      markVideoComplete: markVideoComplete,
+      completeKnowledgeCheck: completeKnowledgeCheck,
+      markGateRequirement: markGateRequirement,
+      hasGateRequirement: function (requirement) {
+        return Boolean(gateProgress[screen.id] && gateProgress[screen.id][requirement]);
+      },
+      reviewerEnabled: reviewerEnabled,
+      assessmentPassed: assessmentPassed,
       recordAssessment: recordAssessment,
+      updateKCResponse: updateKCResponse,
       resetAssessment: resetAssessment,
+      reviewCourse: reviewCourse,
       openQuickCard: function () { setQuickCardOpen(true); },
       answers: answers,
-      score: score,
+      kcResponses: kcResponses,
+      score: assessmentPassed ? passedAssessmentScore : score,
       L2: window.AIGovL2
     };
 
     return h('div', { className: 'ag-shell' + (isCover ? ' ag-shell--cover' : '') },
-      isCover
-        ? h('div', { className: 'ag-cover-theme' }, h(G.ThemeToggle, null))
-        : h('header', { className: 'ag-topbar' },
-          h('div', { className: 'ag-topbar-left' },
-            !isCover && h('div', { className: 'ag-aptara-lockup' },
-              h(ctx.L2.AptaraLogo, null)
-            ),
-            !isCover && h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
-            h('span', { className: 'ag-topbar-course' }, Course.title),
-            h('div', { className: 'ag-lesson-wrap', ref: popoverRef },
-              h('button', {
-                type: 'button',
-                className: 'ag-lesson-trigger',
-                'aria-expanded': menuOpen,
-                'aria-haspopup': 'true',
-                onClick: function () { setMenuOpen(function (v) { return !v; }); }
-              },
-                h('span', { className: 'ag-lesson-trigger-text' },
-                  (currentTopicIdx + 1) + '. ' + currentTopic.title
-                ),
-                h(G.Icon, { name: menuOpen ? 'chevronUp' : 'chevronDown', size: 16 })
+      h('header', { className: 'ag-topbar' },
+        h('div', { className: 'ag-topbar-left' },
+          h('div', { className: 'ag-aptara-lockup' },
+            h(ctx.L2.AptaraLogo, null)
+          ),
+          h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
+          h('span', { className: 'ag-topbar-course' }, Course.title),
+          h('div', { className: 'ag-lesson-wrap', ref: popoverRef },
+            h('button', {
+              type: 'button',
+              className: 'ag-lesson-trigger',
+              'aria-expanded': menuOpen,
+              'aria-haspopup': 'true',
+              onClick: function () { setMenuOpen(function (v) { return !v; }); }
+            },
+              h('span', { className: 'ag-lesson-trigger-text' },
+                (currentTopicIdx + 1) + '. ' + currentTopic.title
               ),
-              menuOpen && h('div', {
-                className: 'ag-lesson-popover',
-                role: 'dialog',
-                'aria-label': 'Course lessons'
-              },
-                h('div', { className: 'ag-pop-head' },
-                  h('span', null, 'Course Lessons (10)'),
-                  h('span', null, completionPct + '% complete')
-                ),
-                topicItems.map(function (t, idx) {
-                  var isLocked = t.state === 'locked';
-                  var isCur = t.state === 'current';
-                  var isDone = t.state === 'done';
-                  return h('button', {
-                    key: idx,
-                    type: 'button',
-                    disabled: isLocked,
-                    className: 'ag-pop-item' + (isCur ? ' is-current' : '') + (isDone ? ' is-done' : ''),
-                    onClick: function () {
-                      if (t.firstScreenIdx >= 0) {
-                        goTo(t.firstScreenIdx);
-                        setMenuOpen(false);
-                      }
+              h(G.Icon, { name: menuOpen ? 'chevronUp' : 'chevronDown', size: 16 })
+            ),
+            menuOpen && h('div', {
+              className: 'ag-lesson-popover',
+              role: 'dialog',
+              'aria-label': 'Course lessons'
+            },
+              h('div', { className: 'ag-pop-head' },
+                h('span', null, 'Course Lessons (10)'),
+                h('span', null, completionPct + '% complete')
+              ),
+              topicItems.map(function (t, idx) {
+                var isLocked = t.state === 'locked';
+                var isCur = t.state === 'current';
+                var isDone = t.completed;
+                return h('button', {
+                  key: idx,
+                  type: 'button',
+                  disabled: isLocked,
+                  className: 'ag-pop-item' + (isCur ? ' is-current' : '') + (isDone ? ' is-done' : ''),
+                  'aria-label': t.title + (isDone ? ', completed' : ''),
+                  onClick: function () {
+                    if (t.firstScreenIdx >= 0) {
+                      goTo(t.firstScreenIdx);
+                      setMenuOpen(false);
                     }
-                  },
-                    h('span', { className: 'ag-pop-dot' },
-                      isDone
-                        ? h(G.Icon, { name: 'check', size: 13 })
-                        : (isLocked ? h(G.Icon, { name: 'lock', size: 12 }) : String(idx + 1))
-                    ),
-                    h('span', { className: 'ag-pop-title' }, t.title),
-                    h('span', { className: 'ag-pop-min' }, t.minutes + 'm')
-                  );
-                }),
-                h('div', {
-                  style: {
-                    marginTop: '6px',
-                    padding: '8px 10px 4px',
-                    borderTop: '1px solid var(--line)',
-                    fontSize: '12px',
-                    color: 'var(--ink-muted)',
-                    display: 'flex',
-                    justifyContent: 'space-between'
                   }
                 },
-                  h('span', null, isLMS ? 'LMS connected (SCORM 1.2)' : 'Local preview'),
-                  !isLMS && h('span', null, reviewerMode ? 'Reviewer ON (Ctrl+~)' : 'Ctrl+~ to unlock all')
-                )
-              )
-            )
-          ),
-
-          h('div', { className: 'ag-topbar-right' },
-            h('div', {
-              className: 'ag-seg-bar',
-              role: 'progressbar',
-              'aria-valuemin': 0,
-              'aria-valuemax': 100,
-              'aria-valuenow': completionPct,
-              'aria-label': 'Course completion ' + completionPct + '%'
-            },
-              topicItems.map(function (t, idx) {
-                var cls = 'ag-seg' + (t.state === 'done' ? ' is-done' : (t.state === 'current' ? ' is-current' : ''));
-                return h('span', { key: idx, className: cls, title: (idx + 1) + '. ' + t.title });
+                  h('span', { className: 'ag-pop-dot' },
+                    isLocked ? h(G.Icon, { name: 'lock', size: 12 }) : String(idx + 1)
+                  ),
+                  h('span', { className: 'ag-pop-title' }, t.title),
+                  isDone && h('span', { className: 'ag-pop-check', 'aria-hidden': 'true' },
+                    h(G.Icon, { name: 'check', size: 14 })
+                  ),
+                  h('span', { className: 'ag-pop-min' }, t.minutes + 'm')
+                );
               })
-            ),
-            h('span', { className: 'ag-pct-pill', title: 'Screens viewed: ' + (maxReachedIndex + 1) + ' of ' + Course.screens.length },
-              'Progress: ' + completionPct + '%'
-            ),
-            h('button', {
-              ref: quickCardBtnRef,
-              type: 'button',
-              className: 'ag-topbar-help',
-              'aria-haspopup': 'dialog',
-              'aria-expanded': quickCardOpen,
-              onClick: function () { setQuickCardOpen(true); }
-            },
-              h(G.Icon, { name: 'book', size: 14 }),
-              'Quick Card'
-            ),
-            h(G.ThemeToggle, null)
+            )
           )
         ),
+
+        h('div', { className: 'ag-topbar-right' },
+          h('div', {
+            className: 'ag-seg-bar',
+            role: 'progressbar',
+            'aria-valuemin': 0,
+            'aria-valuemax': 100,
+            'aria-valuenow': completionPct,
+            'aria-label': 'Course completion ' + completionPct + '%'
+          },
+            topicItems.map(function (t, idx) {
+              var cls = 'ag-seg' + (t.completed ? ' is-done' : (t.state === 'current' ? ' is-current' : ''));
+              return h('span', { key: idx, className: cls, title: (idx + 1) + '. ' + t.title });
+            })
+          ),
+          h('span', { className: 'ag-pct-pill', title: 'Screens viewed: ' + (maxReachedIndex + 1) + ' of ' + Course.screens.length },
+            'Progress: ' + completionPct + '%'
+          ),
+          h('button', {
+            ref: quickCardBtnRef,
+            type: 'button',
+            className: 'ag-topbar-help',
+            'aria-haspopup': 'dialog',
+            'aria-expanded': quickCardOpen,
+            onClick: function () { setQuickCardOpen(true); }
+          },
+            h(G.Icon, { name: 'book', size: 14 }),
+            'Quick Card'
+          ),
+          h(G.ThemeToggle, null)
+        )
+      ),
 
       h('main', { id: 'main-stage', className: 'ag-shell-stage' + (isCover ? ' ag-shell-stage--cover' : ''), ref: stageRef },
         h('div', {
@@ -378,33 +627,39 @@
       ),
 
       !isCover && h('footer', { className: 'ag-dock-row' },
-        h('nav', { className: 'ag-float-dock', 'aria-label': 'Screen navigation' },
+        h('div', { className: 'ag-dock-left' },
           h('button', {
             type: 'button',
             className: 'ag-dock-btn ag-dock-btn--ghost',
-            disabled: isFirst,
+            disabled: isFirst || isAssessmentQuestion,
             onClick: goBack
           },
             h(G.Icon, { name: 'chevronLeft', size: 16 }),
             'Back'
+          )
+        ),
+        h('div', { className: 'ag-dock-center' },
+          h('span', { className: 'ag-dock-page' },
+            (reviewerEnabled ? 'Reviewer · ' : '') + (currentIndex + 1) + ' / ' + Course.screens.length
           ),
           h('span', {
-            className: 'ag-dock-status' + (isGated ? ' is-gated' : (reviewerMode ? ' is-reviewer' : ''))
+            className: 'ag-dock-hint ' + (isGated ? 'is-gated' : 'is-ready'),
+            role: 'status',
+            'aria-live': 'polite'
           },
-            isGated
-              ? ((currentIndex + 1) + ' / ' + Course.screens.length + ' · ' + (screen.gateHint || 'Complete the activity to continue'))
-              : (reviewerMode
-                ? ('Reviewer · ' + (currentIndex + 1) + ' / ' + Course.screens.length)
-                : ((currentIndex + 1) + ' / ' + Course.screens.length))
-          ),
-          h('button', {
+            h(G.Icon, { name: isGated ? 'lock' : 'check', size: 13 }),
+            isGated ? (screen.gateHint || 'Complete the activity to continue') : 'Ready to continue'
+          )
+        ),
+        h('div', { className: 'ag-dock-right' },
+          !isLast && h('button', {
             type: 'button',
             className: 'ag-dock-btn ag-dock-btn--primary',
-            disabled: isLast || isGated,
+            disabled: isAssessmentQuestion || isGated,
             onClick: goNext
           },
-            screen.nextLabel || (isLast ? 'Complete' : 'Continue'),
-            !isLast && h(G.Icon, { name: 'chevronRight', size: 16 })
+            screen.nextLabel || 'Continue',
+            h(G.Icon, { name: 'chevronRight', size: 16 })
           )
         )
       ),
@@ -416,7 +671,7 @@
         'aria-label': 'AI Governance Quick Reference Card',
         onClick: function (e) { if (e.target === e.currentTarget) setQuickCardOpen(false); }
       },
-        h('div', { className: 'ag-modal', ref: quickCardModalRef },
+        h('div', { className: 'ag-modal ag-quickcard-modal', ref: quickCardModalRef },
           h('div', { className: 'ag-modal-head' },
             h('div', null,
               h('span', { className: 'ag-eyebrow' }, 'Always-available reference'),
@@ -430,16 +685,16 @@
               onClick: function () { setQuickCardOpen(false); }
             }, h(G.Icon, { name: 'x', size: 18 }))
           ),
-          h('div', { className: 'ag-grid-2' },
+          h('div', { className: 'ag-grid-2 ag-modal-body' },
             h('div', null,
               h('h3', { className: 'ag-h3', style: { margin: '0 0 8px' } }, 'Before using AI, ask:'),
-              h('ul', { className: 'ag-zone-list' },
+              h('ol', { className: 'ag-zone-list' },
                 (qc.threeQuestions || []).map(function (q, i) {
-                  return h('li', { key: 'q' + i }, h('strong', null, (i + 1) + '. '), q);
+                  return h('li', { key: 'q' + i }, q);
                 })
               ),
               h('h3', { className: 'ag-h3', style: { margin: '16px 0 8px' } }, '6-Step Check (Appendix A)'),
-              h('ul', { className: 'ag-zone-list' },
+              h('ol', { className: 'ag-zone-list' },
                 (qc.sixSteps || []).map(function (s, i) {
                   return h('li', { key: 's' + i }, s);
                 })
@@ -447,13 +702,40 @@
             ),
             h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
               h(G.Callout, { tone: 'danger', title: 'Never Excepted (Section 19)' },
-                (qc.neverExcepted || []).map(function (n, i) { return (i + 1) + '. ' + n; }).join(' ')
+                h('ol', { className: 'ag-zone-list' },
+                  (qc.neverExcepted || []).map(function (n, i) {
+                    return h('li', { key: 'n' + i }, n);
+                  })
+                )
               ),
               h(G.Callout, { tone: 'warn', title: (qc.reporting && qc.reporting.headline) || 'Report immediately (within 24 hours)' },
-                ((qc.reporting && qc.reporting.roles) || []).join(' · ') + '. ' +
-                ((qc.reporting && qc.reporting.evidence) || '')
+                h(React.Fragment, null,
+                  h('ol', { className: 'ag-zone-list' },
+                    ((qc.reporting && qc.reporting.roles) || []).map(function (r, i) {
+                      return h('li', { key: 'r' + i }, r);
+                    })
+                  ),
+                  h('p', { style: { margin: '10px 0 0' } }, (qc.reporting && qc.reporting.evidence) || '')
+                )
               )
             )
+          )
+        )
+      ),
+
+      resumePromptOpen && h('div', {
+        className: 'ag-modal-backdrop ag-resume-backdrop',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'ag-resume-title'
+      },
+        h('div', { className: 'ag-modal ag-resume-modal' },
+          h('span', { className: 'ag-eyebrow' }, 'Saved course progress'),
+          h('h2', { id: 'ag-resume-title', className: 'ag-h2', style: { margin: '4px 0 8px' } }, 'Resume where you left off?'),
+          h('p', { style: { margin: '0 0 18px', color: 'var(--ink-muted)' } }, 'You have a saved place in this course. Resume there or start again from the beginning.'),
+          h('div', { className: 'ag-resume-actions' },
+            h(G.Button, { variant: 'secondary', onClick: restartCourse }, 'Start from beginning'),
+            h(G.Button, { variant: 'primary', onClick: function () { setResumePromptOpen(false); } }, 'Resume course')
           )
         )
       )

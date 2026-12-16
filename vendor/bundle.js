@@ -53,9 +53,11 @@
       if (p.onChange) p.onChange(next);
     }
     var dark = theme === 'dark';
-    return h('button', { type: 'button', className: 'ag-toggle', role: 'switch', 'aria-checked': dark, 'aria-label': 'Dark mode', onClick: flip },
-      h('span', { className: 'ag-toggle-knob' }, h(Icon, { name: dark ? 'moon' : 'sun', size: 16 })),
-      h('span', { className: 'ag-toggle-text' }, dark ? 'Dark' : 'Light'));
+    return h('button', { type: 'button', className: 'ag-toggle', role: 'switch', 'aria-checked': dark, 'aria-label': 'Switch to ' + (dark ? 'light' : 'dark') + ' mode', onClick: flip },
+      h('span', { className: 'ag-toggle-knob', 'aria-hidden': 'true' },
+        h(Icon, { name: 'moon', size: 16, className: 'ag-toggle-moon' }),
+        h(Icon, { name: 'sun', size: 16, className: 'ag-toggle-sun' })),
+      h('span', { className: 'ag-toggle-text' }, dark ? 'Light' : 'Dark'));
   }
 
   /* ---------- ProgressBar ---------- */
@@ -200,6 +202,7 @@
           h('button', { type: 'button', 'aria-expanded': isOpen, 'aria-controls': id, onClick: function () {
             setOpen(isOpen ? open.filter(function (x) { return x !== i; }) : open.concat(i));
             var v = Object.assign({}, viewed); v[i] = true; setViewed(v);
+            if (p.onComplete && items.every(function (_, idx) { return v[idx]; })) p.onComplete();
           } },
             h('span', { className: 'ag-acc-title' }, it.title),
             viewed[i] && h('span', { className: 'ag-acc-seen' }, h(Icon, { name: 'check', size: 16 }), 'Viewed'),
@@ -236,24 +239,53 @@
   function KnowledgeCheck(p) {
     var s = useState(p.initialChoice != null ? p.initialChoice : null), choice = s[0], setChoice = s[1];
     var sub = useState(!!p.initialSubmitted), submitted = sub[0], setSubmitted = sub[1];
+    var attemptState = useState(p.initialAttempts || 0), attempts = attemptState[0], setAttempts = attemptState[1];
     var options = p.options || [];
     var name = 'kc-' + (p.id || 'q');
     var correct = submitted && options[choice] && options[choice].correct;
-    return h('form', { className: 'ag-kc', onSubmit: function (e) { e.preventDefault(); if (choice != null) setSubmitted(true); } },
+    var limit = p.maxAttempts || 1;
+    var finished = submitted && (p.hideAnswerFeedback || correct || attempts >= limit);
+    var reveal = submitted && !p.hideAnswerFeedback && (correct || finished);
+    function submit(e) {
+      e.preventDefault();
+      if (choice == null || submitted) return;
+      var nextAttempts = attempts + 1;
+      var done = Boolean(options[choice].correct) || nextAttempts >= limit;
+      setAttempts(nextAttempts);
+      setSubmitted(true);
+      if (p.onSubmitResult) p.onSubmitResult(choice, done, nextAttempts);
+    }
+    function retry() {
+      setChoice(null);
+      setSubmitted(false);
+      if (p.onRetry) p.onRetry(null, attempts);
+    }
+    var solution = options.filter(function (o) { return o.correct; })[0];
+    return h('form', { className: 'ag-kc', onSubmit: submit },
       h('fieldset', null,
         h('legend', null,
           h('span', { className: 'ag-eyebrow' }, p.eyebrow || 'Knowledge check'),
           h('span', { className: 'ag-kc-q' }, p.question)),
         h('div', { className: 'ag-kc-options' }, options.map(function (o, i) {
-          var state = submitted ? (o.correct ? 'is-correct' : (i === choice ? 'is-incorrect' : '')) : '';
+          var state = reveal
+            ? (o.correct ? 'is-correct' : (i === choice ? 'is-incorrect' : ''))
+            : '';
           return h('label', { key: i, className: cx('ag-choice', choice === i && 'is-chosen', state) },
             h('input', { type: 'radio', name: name, checked: choice === i, disabled: submitted, onChange: function () { setChoice(i); } }),
             h('span', { className: 'ag-choice-mark', 'aria-hidden': 'true' }, String.fromCharCode(65 + i)),
             h('span', { className: 'ag-choice-text' }, o.text),
-            submitted && o.correct && h('span', { className: 'ag-choice-tag' }, h(Icon, { name: 'check', size: 16 }), 'Correct answer'));
+            reveal && o.correct && h('span', { className: 'ag-choice-tag' }, h(Icon, { name: 'check', size: 16 }), 'Correct answer'));
         }))),
       submitted
-        ? h(Feedback, { correct: correct }, correct ? (p.feedbackCorrect || options[choice].why) : (p.feedbackIncorrect || options[choice].why))
+        ? (p.hideAnswerFeedback
+          ? h('p', { className: 'ag-kc-recorded', role: 'status' }, 'Response recorded.')
+          : h('div', null,
+            h(Feedback, { correct: correct }, correct
+              ? (p.feedbackCorrect || options[choice].why)
+              : (finished
+                ? ('You have used both attempts. Correct answer: ' + (solution ? solution.text + '. ' + (solution.why || '') : ''))
+                : 'Not quite. You have one attempt remaining. Select Try again to change your answer.')),
+            !finished && h(Button, { variant: 'secondary', onClick: retry }, 'Try again')))
         : h('div', { className: 'ag-kc-actions' }, h(Button, { variant: 'primary', type: 'submit', disabled: choice == null }, 'Submit')));
   }
 
