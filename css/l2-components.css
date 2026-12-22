@@ -2764,6 +2764,191 @@
   margin-bottom: 12px;
 }
 
+.ag-sim-tool-btn--return {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #FFFFFF;
+}
+
+.ag-sim-tool-btn--return:hover:not(:disabled) {
+  background: #133E61;
+  border-color: #133E61;
+}
+
+.ag-sim-preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--zone-amber-soft);
+  border: 1px solid var(--zone-amber-border);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+}
+
+.ag-sim-radio-row.is-readonly {
+  cursor: default;
+  opacity: 0.92;
+}
+
+/* Correction 4: s10-client-data callout warning colours */
+[data-screen-id="s10-client-data"] .ag-grid-2 > .ag-callout:first-child {
+  background: var(--zone-amber-soft);
+  border-color: var(--zone-amber-border);
+  border-left: 4px solid var(--zone-amber);
+  border-radius: 14px;
+  padding: 18px 22px;
+}
+
+[data-screen-id="s10-client-data"] .ag-grid-2 > .ag-callout:first-child .ag-callout-head {
+  color: var(--zone-amber);
+}
+
+[data-screen-id="s10-client-data"] .ag-grid-2 > .ag-callout:last-child {
+  background: var(--zone-red-soft);
+  border-color: var(--zone-red-border);
+  border-left: 4px solid var(--zone-red);
+  border-radius: 14px;
+  padding: 18px 22px;
+}
+
+[data-screen-id="s10-client-data"] .ag-grid-2 > .ag-callout:last-child .ag-callout-head {
+  color: var(--zone-red);
+}
+
+/* Correction 5: s04-zones-sort placement meter */
+.ag-dnd-bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+[data-screen-id="s04-zones-sort"] .ag-placement-meter {
+  inline-size: min(200px, 100%);
+  block-size: 8px;
+  background: var(--placement-track, #d3e4e7);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+}
+
+[data-theme="dark"] [data-screen-id="s04-zones-sort"] .ag-placement-meter {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+[data-screen-id="s04-zones-sort"] .ag-placement-meter > span {
+  display: block;
+  block-size: 100%;
+  background: var(--placement-fill, var(--accent));
+  transform-origin: left center;
+  transition: transform 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-screen-id="s04-zones-sort"] .ag-placement-meter > span {
+    transition: none;
+  }
+}
+
+/* Correction 6: s08-tools 4 stacked status rows */
+.ag-tool-rows {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.ag-tool-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 18px;
+}
+
+.ag-tool-row + .ag-tool-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ag-tool-row-art {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: none;
+}
+
+.ag-tool-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ag-tool-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ag-tool-row-name {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+/* Correction 3: s14-incidents compact padding & native details disclosure */
+[data-screen-id="s14-incidents"] .ag-incident-strip--flat {
+  padding: 18px 24px;
+}
+
+.ag-incident-details {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+
+.ag-incident-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ag-incident-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Correction 7: Practice KC option typography & spacing */
+.ed-kc-practice .ag-kc-options {
+  gap: 10px;
+}
+
+.ed-kc-practice .ag-choice {
+  padding: 14px 18px;
+  min-height: 48px;
+  align-items: flex-start;
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+
+.ed-kc-practice .ag-choice-text {
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .ag-step-node,

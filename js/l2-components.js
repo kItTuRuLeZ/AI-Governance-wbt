@@ -339,9 +339,25 @@
             ? h('strong', null, 'Selected: ' + selectedItemObj.label + ' — choose a zone or press Escape')
             : (p.prompt || 'Drag items or select an item then choose a zone. You have 2 attempts.')
         ),
-        h('span', { className: 'ed-interactive-count' + (allPlaced ? ' is-done' : '') },
-          allPlaced && h(G.Icon, { name: 'check', size: 13 }),
-          placedCount + ' / ' + items.length + ' placed · Attempt ' + attemptNum + ' of 2'
+        h('div', { className: 'ag-dnd-bar-meta' },
+          h('div', {
+            className: 'ag-placement-meter',
+            role: 'progressbar',
+            'aria-label': 'Items placed',
+            'aria-valuemin': 0,
+            'aria-valuemax': items.length,
+            'aria-valuenow': placedCount,
+            'aria-valuetext': placedCount + ' of ' + items.length + ' placed'
+          },
+            h('span', {
+              'aria-hidden': 'true',
+              style: { transform: 'scaleX(' + (placedCount / Math.max(1, items.length)) + ')' }
+            })
+          ),
+          h('span', { className: 'ed-interactive-count' + (allPlaced ? ' is-done' : '') },
+            allPlaced && h(G.Icon, { name: 'check', size: 13 }),
+            placedCount + ' / ' + items.length + ' placed · Attempt ' + attemptNum + ' of 2'
+          )
         )
       ),
 
@@ -788,19 +804,43 @@
     var s = useState(emptyState);
     var state = s[0], setState = s[1];
     var touchedState = useState({}), touched = touchedState[0], setTouched = touchedState[1];
+    var stepIdxState = useState(0), stepIdx = stepIdxState[0], setStepIdx = stepIdxState[1];
+    var prevModeState = useState(false), previewMode = prevModeState[0], setPreviewMode = prevModeState[1];
+    var prevStepState = useState(0), previewStepIdx = prevStepState[0], setPreviewStepIdx = prevStepState[1];
+    var completedRef = useRef(false);
+
+    var exampleState = { toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' };
+    var activeData = previewMode ? exampleState : state;
+
+    function notifyToolbar(isPrev, count) {
+      window.dispatchEvent(new CustomEvent('aigov-sim-state', {
+        detail: { previewMode: isPrev, answeredCount: count }
+      }));
+    }
 
     function setField(key, val) {
+      if (previewMode) return;
       var next = Object.assign({}, state);
       next[key] = val;
       setState(next);
       var nextTouched = Object.assign({}, touched);
       nextTouched[key] = true;
       setTouched(nextTouched);
-      if (p.onComplete && Object.keys(emptyState).every(function (field) { return nextTouched[field]; })) p.onComplete();
+      var nextCount = ['toolOk', 'redData', 'noReview', 'likeness', 'clientWork'].filter(function (k) {
+        return next[k] !== null;
+      }).length;
+      notifyToolbar(false, nextCount);
+      if (!completedRef.current && p.onComplete && Object.keys(emptyState).every(function (field) { return nextTouched[field]; })) {
+        completedRef.current = true;
+        p.onComplete();
+      }
     }
 
-    var allAnswered = Boolean(state.toolOk && state.redData && state.noReview && state.likeness && state.clientWork);
+    var allAnswered = Boolean(activeData.toolOk && activeData.redData && activeData.noReview && activeData.likeness && activeData.clientWork);
     var answeredCount = ['toolOk', 'redData', 'noReview', 'likeness', 'clientWork'].filter(function (k) {
+      return activeData[k] !== null;
+    }).length;
+    var learnerAnsweredCount = ['toolOk', 'redData', 'noReview', 'likeness', 'clientWork'].filter(function (k) {
       return state[k] !== null;
     }).length;
 
@@ -810,43 +850,43 @@
     var reason = 'Answer all five practice questions on the left to see your zone classification. Any explicit Red trigger stops immediately.';
     var action = 'Select an option for each question, or select "Load example" to preview a scenario with a cleared client.';
 
-    if (state.toolOk === 'no' || state.toolOk === 'unsure') {
+    if (activeData.toolOk === 'no' || activeData.toolOk === 'unsure') {
       zone = 'red';
       title = 'Red · Stop (Not Permitted)';
-      triggeredBy = 'Triggered by Q1: ' + (state.toolOk === 'unsure' ? '"Not sure"' : '"No"');
-      reason = state.toolOk === 'unsure'
+      triggeredBy = 'Triggered by Q1: ' + (activeData.toolOk === 'unsure' ? '"Not sure"' : '"No"');
+      reason = activeData.toolOk === 'unsure'
         ? '"Not sure" counts as Red under the AI Risk Tiering Tool.'
         : 'The tool is not approved or the client is not cleared on the Client AI-Permission Register.';
       action = 'Stop immediately. Ask the AI Review Group for an approved alternative or submit a Section 6.5 change request.';
-    } else if (state.redData === 'yes' || state.redData === 'unsure') {
+    } else if (activeData.redData === 'yes' || activeData.redData === 'unsure') {
       zone = 'red';
       title = 'Red · Stop (Red-Zone Data)';
-      triggeredBy = 'Triggered by Q2: ' + (state.redData === 'unsure' ? '"Not sure"' : '"Yes"');
-      reason = state.redData === 'unsure'
+      triggeredBy = 'Triggered by Q2: ' + (activeData.redData === 'unsure' ? '"Not sure"' : '"Yes"');
+      reason = activeData.redData === 'unsure'
         ? '"Not sure" on Red-zone data counts as Red.'
         : 'Use case involves Red-zone data (personal/learner data, credentials/API keys, internal strategy docs or non-cleared client material).';
       action = 'Stop. Remove or anonymise Red-zone data, or ask the AI Review Group for an approved path. Credentials/keys can never be excepted.';
-    } else if (state.noReview === 'yes' || state.noReview === 'unsure') {
+    } else if (activeData.noReview === 'yes' || activeData.noReview === 'unsure') {
       zone = 'red';
       title = 'Red · Stop (Unreviewed Output)';
-      triggeredBy = 'Triggered by Q3: ' + (state.noReview === 'unsure' ? '"Not sure"' : '"Yes"');
-      reason = state.noReview === 'unsure'
+      triggeredBy = 'Triggered by Q3: ' + (activeData.noReview === 'unsure' ? '"Not sure"' : '"Yes"');
+      reason = activeData.noReview === 'unsure'
         ? '"Not sure" on human review counts as Red.'
         : 'The output could reach a client or learner without documented human review.';
       action = 'Add a named human reviewer before any output moves to the next stage.';
-    } else if (state.likeness === 'no_consent') {
+    } else if (activeData.likeness === 'no_consent') {
       zone = 'red';
       title = 'Red · Never Excepted';
       triggeredBy = 'Triggered by Q4: "Yes (no consent)"';
       reason = 'Using a real person\'s voice, image or likeness without documented, written consent can never be excepted.';
       action = 'Stop. Obtain documented, written consent first, or use a fictional AI narrator with client disclosure.';
-    } else if (allAnswered && (state.likeness === 'with_consent' || state.clientWork !== 'no')) {
+    } else if (allAnswered && (activeData.likeness === 'with_consent' || activeData.clientWork !== 'no')) {
       zone = 'amber';
       title = 'Amber · Controlled Governance';
-      triggeredBy = state.likeness === 'with_consent'
+      triggeredBy = activeData.likeness === 'with_consent'
         ? 'Triggered by Q4: "Yes (written consent)"'
-        : ('Triggered by Q5: ' + (state.clientWork === 'unsure' ? '"Not sure"' : '"Yes"'));
-      reason = state.likeness === 'with_consent'
+        : ('Triggered by Q5: ' + (activeData.clientWork === 'unsure' ? '"Not sure"' : '"Yes"'));
+      reason = activeData.likeness === 'with_consent'
         ? 'Real person\'s voice/likeness with documented written consent is at least Amber.'
         : 'Touches confidential content from a cleared client or produces a client- or learner-facing final deliverable.';
       action = 'Use a dedicated client Project, obtain AI Review Group approval, SME validation, documented human sign-off, designated authority approval and log in the Use Case Log.';
@@ -858,7 +898,7 @@
       action = 'Confirm with the Business Owner, check that the tool is approved, inform your team lead and register it in the AI Inventory.';
     } else if (answeredCount > 0) {
       var remainingQs = ['toolOk', 'redData', 'noReview', 'likeness', 'clientWork']
-        .map(function (k, idx) { return state[k] === null ? ('Q' + (idx + 1)) : null; })
+        .map(function (k, idx) { return activeData[k] === null ? ('Q' + (idx + 1)) : null; })
         .filter(Boolean);
       triggeredBy = answeredCount + ' of 5 answered · Remaining: ' + remainingQs.join(', ');
       reason = 'No Red trigger detected so far, but all 5 questions must be answered before a Green or Amber verdict can be confirmed.';
@@ -893,29 +933,30 @@
       }
     ];
 
-    var stepIdxState = useState(0), stepIdx = stepIdxState[0], setStepIdx = stepIdxState[1];
     var qHeadingRef = useRef(null);
+    var activeStepIdx = previewMode ? previewStepIdx : stepIdx;
 
     function goStep(nextIdx) {
-      setStepIdx(nextIdx);
+      if (previewMode) setPreviewStepIdx(nextIdx);
+      else setStepIdx(nextIdx);
       setTimeout(function () {
         if (qHeadingRef.current && qHeadingRef.current.focus) qHeadingRef.current.focus();
       }, 20);
     }
 
-    var curRow = rows[stepIdx] || rows[0];
-    var curVal = state[curRow.key];
+    var curRow = rows[activeStepIdx] || rows[0];
+    var curVal = activeData[curRow.key];
     var factLines = [];
-    if (state.toolOk === 'yes') factLines.push('Tool registered and client cleared');
-    else if (state.toolOk) factLines.push('Tool/client check: ' + (state.toolOk === 'unsure' ? 'Not sure' : 'No'));
-    if (state.redData === 'no') factLines.push('No Red-zone data');
-    else if (state.redData) factLines.push('Red-zone data: ' + (state.redData === 'unsure' ? 'Not sure' : 'Yes'));
-    if (state.noReview === 'no') factLines.push('Human review documented');
-    else if (state.noReview) factLines.push('Unreviewed output risk: ' + (state.noReview === 'unsure' ? 'Not sure' : 'Yes'));
-    if (state.likeness === 'no') factLines.push('No real person likeness');
-    else if (state.likeness) factLines.push('Likeness: ' + (state.likeness === 'with_consent' ? 'Written consent' : 'No consent'));
-    if (state.clientWork === 'no') factLines.push('Internal non-confidential work');
-    else if (state.clientWork) factLines.push('Client/deliverable work: ' + (state.clientWork === 'unsure' ? 'Not sure' : 'Yes'));
+    if (activeData.toolOk === 'yes') factLines.push('Tool registered and client cleared');
+    else if (activeData.toolOk) factLines.push('Tool/client check: ' + (activeData.toolOk === 'unsure' ? 'Not sure' : 'No'));
+    if (activeData.redData === 'no') factLines.push('No Red-zone data');
+    else if (activeData.redData) factLines.push('Red-zone data: ' + (activeData.redData === 'unsure' ? 'Not sure' : 'Yes'));
+    if (activeData.noReview === 'no') factLines.push('Human review documented');
+    else if (activeData.noReview) factLines.push('Unreviewed output risk: ' + (activeData.noReview === 'unsure' ? 'Not sure' : 'Yes'));
+    if (activeData.likeness === 'no') factLines.push('No real person likeness');
+    else if (activeData.likeness) factLines.push('Likeness: ' + (activeData.likeness === 'with_consent' ? 'Written consent' : 'No consent'));
+    if (activeData.clientWork === 'no') factLines.push('Internal non-confidential work');
+    else if (activeData.clientWork) factLines.push('Client/deliverable work: ' + (activeData.clientWork === 'unsure' ? 'Not sure' : 'Yes'));
 
     var ringR = 58;
     var ringCirc = 2 * Math.PI * ringR;
@@ -925,45 +966,60 @@
       function onSimAction(e) {
         if (!e || !e.detail) return;
         if (e.detail === 'reset') {
+          setPreviewMode(false);
           setState(emptyState);
           setTouched({});
           setStepIdx(0);
+          notifyToolbar(false, 0);
         } else if (e.detail === 'example') {
-          setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' });
-          setTouched({ toolOk: true, redData: true, noReview: true, likeness: true, clientWork: true });
-          if (p.onComplete) p.onComplete();
+          setPreviewMode(true);
+          setPreviewStepIdx(0);
+          notifyToolbar(true, learnerAnsweredCount);
+        } else if (e.detail === 'return') {
+          setPreviewMode(false);
+          notifyToolbar(false, learnerAnsweredCount);
         }
       }
       window.addEventListener('aigov-sim-action', onSimAction);
       return function () { window.removeEventListener('aigov-sim-action', onSimAction); };
-    }, []);
+    }, [learnerAnsweredCount]);
 
     return h('div', { className: 'ag-sim-wrap' },
       !p.hideToolbar && h('div', { className: 'ag-sim-toolbar' },
         h('button', {
           type: 'button',
           className: 'ag-sim-tool-btn',
-          disabled: answeredCount === 0,
-          onClick: function () { setState(emptyState); setTouched({}); setStepIdx(0); }
+          disabled: previewMode || learnerAnsweredCount === 0,
+          onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'reset' })); }
         }, h(G.Icon, { name: 'rotateCcw', size: 15 }), 'Reset'),
+        previewMode
+          ? h('button', {
+            type: 'button',
+            className: 'ag-sim-tool-btn ag-sim-tool-btn--return',
+            onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'return' })); }
+          }, h(G.Icon, { name: 'chevronLeft', size: 15 }), 'Return to my answers')
+          : h('button', {
+            type: 'button',
+            className: 'ag-sim-tool-btn',
+            onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'example' })); }
+          }, h(G.Icon, { name: 'fileText', size: 15 }), 'Load example')
+      ),
+      previewMode && h('div', { className: 'ag-sim-preview-banner', role: 'status' },
+        h('span', null, h('strong', null, 'Example preview: '), 'Cleared-client Amber scenario (read-only · previewing earns no credit).'),
         h('button', {
           type: 'button',
-          className: 'ag-sim-tool-btn',
-          onClick: function () {
-            setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' });
-            setTouched({ toolOk: true, redData: true, noReview: true, likeness: true, clientWork: true });
-            if (p.onComplete) p.onComplete();
-          }
-        }, h(G.Icon, { name: 'fileText', size: 15 }), 'Load example')
+          className: 'ag-sim-tool-btn ag-sim-tool-btn--return',
+          onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'return' })); }
+        }, 'Return to my answers')
       ),
-      h('div', { className: 'ag-sim', 'aria-label': 'Interactive AI Risk Tiering Practice Simulator' },
+      h('div', { className: 'ag-sim' + (previewMode ? ' is-preview' : ''), 'aria-label': 'Interactive AI Risk Tiering Practice Simulator' },
         h('div', { className: 'ag-sim-qpanel' },
           h('div', { className: 'ag-sim-qhead' },
-            h('span', { className: 'ag-eyebrow' }, 'Question ' + String(stepIdx + 1).padStart(2, '0') + ' / 05'),
+            h('span', { className: 'ag-eyebrow' }, 'Question ' + String(activeStepIdx + 1).padStart(2, '0') + ' / 05'),
             h('div', { className: 'ag-sim-dots', role: 'navigation', 'aria-label': 'Simulator questions' },
               rows.map(function (r, idx) {
-                var isAns = state[r.key] !== null;
-                var isCur = idx === stepIdx;
+                var isAns = activeData[r.key] !== null;
+                var isCur = idx === activeStepIdx;
                 return h('button', {
                   key: r.key,
                   type: 'button',
@@ -975,19 +1031,20 @@
               })
             )
           ),
-          h('div', { key: curRow.key, className: 'ag-sim-qbody' },
+          h('div', { key: curRow.key + (previewMode ? '-prev' : ''), className: 'ag-sim-qbody' },
             h('h3', { ref: qHeadingRef, tabIndex: -1, className: 'ag-sim-qtitle' }, curRow.label.replace(/^\d+\.\s*/, '')),
             h('div', { className: 'ag-sim-radio-list', role: 'radiogroup', 'aria-label': curRow.label },
               curRow.opts.map(function (o) {
                 var picked = curVal === o.v;
                 return h('label', {
                   key: o.v,
-                  className: 'ag-sim-radio-row' + (picked ? ' is-selected' : '')
+                  className: 'ag-sim-radio-row' + (picked ? ' is-selected' : '') + (previewMode ? ' is-readonly' : '')
                 },
                   h('input', {
                     type: 'radio',
-                    name: 'sim-' + curRow.key,
+                    name: 'sim-' + (previewMode ? 'prev-' : '') + curRow.key,
                     checked: picked,
+                    disabled: previewMode,
                     onChange: function () { setField(curRow.key, o.v); }
                   }),
                   h('span', { className: 'ag-sim-radio-circle', 'aria-hidden': 'true' }),
@@ -1000,21 +1057,23 @@
             h('button', {
               type: 'button',
               className: 'ag-btn ag-btn-secondary',
-              disabled: stepIdx === 0,
-              onClick: function () { goStep(Math.max(0, stepIdx - 1)); }
+              disabled: activeStepIdx === 0,
+              onClick: function () { goStep(Math.max(0, activeStepIdx - 1)); }
             }, h(G.Icon, { name: 'chevronLeft', size: 16 }), 'Previous question'),
             h('button', {
               type: 'button',
               className: 'ag-btn ag-btn-primary',
-              disabled: stepIdx >= rows.length - 1 || curVal === null,
-              onClick: function () { goStep(Math.min(rows.length - 1, stepIdx + 1)); }
+              disabled: activeStepIdx >= rows.length - 1 || curVal === null,
+              onClick: function () { goStep(Math.min(rows.length - 1, activeStepIdx + 1)); }
             }, 'Next question', h(G.Icon, { name: 'chevronRight', size: 16 }))
           )
         ),
         h('div', { className: 'ag-sim-verdict ag-sim-verdict--' + zone, role: 'region', 'aria-live': 'polite' },
           h('div', { className: 'ag-sim-vtop' },
             h('div', null,
-              h('span', { className: 'ag-eyebrow', style: { color: '#71EFCE' } }, 'Practice verdict'),
+              h('span', { className: 'ag-eyebrow', style: { color: previewMode ? '#FFCF46' : '#71EFCE' } },
+                previewMode ? 'Example preview (ungraded)' : 'Practice verdict'
+              ),
               h('h3', { className: 'ag-sim-vtitle' },
                 zone === 'neutral' ? (answeredCount > 0 ? 'In progress' : 'Awaiting answers') : title
               )
@@ -1024,7 +1083,7 @@
                 h('circle', { cx: 68, cy: 68, r: ringR, fill: 'none', stroke: 'rgba(255,255,255,0.16)', strokeWidth: 10 }),
                 h('circle', {
                   cx: 68, cy: 68, r: ringR, fill: 'none',
-                  stroke: zone === 'red' ? '#FF8A95' : (zone === 'amber' ? '#FFCF46' : '#58F1CB'),
+                  stroke: previewMode ? '#FFCF46' : (zone === 'red' ? '#FF8A95' : (zone === 'amber' ? '#FFCF46' : '#58F1CB')),
                   strokeWidth: 10,
                   strokeLinecap: 'round',
                   strokeDasharray: String(ringCirc),
@@ -1033,7 +1092,7 @@
                   style: { transition: 'stroke-dashoffset 320ms cubic-bezier(.2,.8,.2,1)' }
                 })
               ),
-              h('span', { className: 'ag-sim-ring-text' }, answeredCount + ' / 5')
+              h('span', { className: 'ag-sim-ring-text' }, previewMode ? 'Example' : (answeredCount + ' / 5'))
             )
           ),
           factLines.length > 0 && h('ul', { className: 'ag-sim-facts' },
@@ -1126,6 +1185,40 @@
     );
   }
 
+  /* ---------- SimToolbarControls (Synced with RiskSimulator via events) ---------- */
+  function SimToolbarControls() {
+    var st = useState({ previewMode: false, answeredCount: 0 });
+    var simState = st[0], setSimState = st[1];
+
+    useEffect(function () {
+      function onSimState(e) {
+        if (e && e.detail) setSimState(e.detail);
+      }
+      window.addEventListener('aigov-sim-state', onSimState);
+      return function () { window.removeEventListener('aigov-sim-state', onSimState); };
+    }, []);
+
+    return h('div', { className: 'ag-sim-toolbar' },
+      h('button', {
+        type: 'button',
+        className: 'ag-sim-tool-btn',
+        disabled: simState.previewMode || simState.answeredCount === 0,
+        onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'reset' })); }
+      }, h(G.Icon, { name: 'rotateCcw', size: 15 }), 'Reset'),
+      simState.previewMode
+        ? h('button', {
+          type: 'button',
+          className: 'ag-sim-tool-btn ag-sim-tool-btn--return',
+          onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'return' })); }
+        }, h(G.Icon, { name: 'chevronLeft', size: 15 }), 'Return to my answers')
+        : h('button', {
+          type: 'button',
+          className: 'ag-sim-tool-btn',
+          onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'example' })); }
+        }, h(G.Icon, { name: 'fileText', size: 15 }), 'Load example')
+    );
+  }
+
   /* ---------- CompletionEmblem (Flat Award SVG badge17.svg) ---------- */
   function CompletionEmblem() {
     return h('img', {
@@ -1146,6 +1239,7 @@
     AptaraLogo: AptaraLogo,
     DecisionFlow: DecisionFlow,
     RiskSimulator: RiskSimulator,
+    SimToolbarControls: SimToolbarControls,
     TopicExplorer: TopicExplorer,
     FlatCoverVisual: FlatCoverVisual,
     CompletionEmblem: CompletionEmblem

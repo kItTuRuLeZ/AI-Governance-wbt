@@ -133,7 +133,7 @@
       : cfg.screenLead;
     return h('div', {
       key: cfg.id,
-      className: cfg.isFinal ? 'ag-assessment-question' : undefined,
+      className: cfg.isFinal ? 'ag-assessment-question' : 'ed-kc-practice',
       onSubmitCapture: function (e) {
         if (!cfg.isFinal) return;
         var radios = e.currentTarget.querySelectorAll('input[type="radio"]');
@@ -846,18 +846,7 @@
             items: [
               {
                 label: 'Practice Simulator',
-                rightSlot: h('div', { className: 'ag-sim-toolbar' },
-                  h('button', {
-                    type: 'button',
-                    className: 'ag-sim-tool-btn',
-                    onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'reset' })); }
-                  }, h(G.Icon, { name: 'rotateCcw', size: 15 }), 'Reset'),
-                  h('button', {
-                    type: 'button',
-                    className: 'ag-sim-tool-btn',
-                    onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'example' })); }
-                  }, h(G.Icon, { name: 'fileText', size: 15 }), 'Load example')
-                ),
+                rightSlot: h(ctx.L2.SimToolbarControls, null),
                 body: h(ctx.L2.RiskSimulator, {
                   hideToolbar: true,
                   onComplete: function () { ctx.markGateRequirement('simulator'); }
@@ -1031,7 +1020,7 @@
             h('div', null,
               h('span', { className: 'ag-eyebrow' }, 'Quick reference · 4 common scenarios'),
               h('h2', { className: 'ag-h2', style: { margin: '4px 0 10px' } }, 'Can I use it?'),
-              h('div', { className: 'ag-tool-checks' },
+              h('div', { className: 'ag-tool-rows' },
                 [
                   {
                     art: 'assets/flat/26.svg',
@@ -1062,15 +1051,15 @@
                     text: 'Connectors such as M365 or Google Analytics are switched off. Ask your team lead to submit a Section 6.5 change request and wait for approval.'
                   }
                 ].map(function (item, idx) {
-                  return h('article', { key: idx, className: 'ag-tool-check-card' },
-                    h('div', { className: 'ag-tool-check-head' },
-                      h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-                        h('img', { src: item.art, alt: '', className: 'ag-tool-check-art', 'aria-hidden': 'true' }),
-                        h('span', null, item.name)
+                  return h('article', { key: idx, className: 'ag-tool-row' },
+                    h('img', { src: item.art, alt: '', className: 'ag-tool-row-art', 'aria-hidden': 'true' }),
+                    h('div', { className: 'ag-tool-row-body' },
+                      h('div', { className: 'ag-tool-row-head' },
+                        h('strong', { className: 'ag-tool-row-name' }, item.name),
+                        h('span', { className: 'ag-zone-pill ag-zone-pill--' + item.tone }, item.badge)
                       ),
-                      h('span', { className: 'ag-zone-pill ag-zone-pill--' + item.tone }, item.badge)
-                    ),
-                    h('p', { className: 'ag-ref-text' }, item.text)
+                      h('p', { className: 'ag-ref-text', style: { margin: 0 } }, item.text)
+                    )
                   );
                 })
               )
@@ -1226,11 +1215,6 @@
             title: 'Quality, accessibility, IP and disclosure',
             lead: 'Explore each of the five governance areas below—select a topic to review its full requirements.'
           }),
-          h('ol', { className: 'ag-approval-path', 'aria-label': 'Approval and sign-off chain' },
-            ['1. Draft history', '2. Named reviewer + SME', '3. Documented sign-off', '4. Group + authority'].map(function (stepLabel, i) {
-              return h('li', { key: i, className: 'ag-approval-node' }, stepLabel);
-            })
-          ),
           h(ctx.L2.TopicExplorer, {
             label: 'Governance topics',
             onComplete: function () { ctx.markGateRequirement('accordion'); },
@@ -1342,7 +1326,11 @@
               h('div', null,
                 h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '6px' } }, 'Deadline: Within 24 hours at the latest'),
                 h('h2', { className: 'ag-h2', style: { margin: '4px 0' } }, 'Report immediately'),
-                h('p', { className: 'ag-ref-text' }, 'Notify all three approved roles at once—do not wait to see how serious it is.')
+                h('p', { className: 'ag-ref-text' },
+                  'Notify all three approved roles at once—do not wait to see how serious it is. ',
+                  h('strong', null, 'Preserve evidence: '),
+                  'Do not delete chats or files yourself—IT Security preserves evidence first. Asking questions never leads to blame.'
+                )
               )
             ),
             h('div', { className: 'ag-incident-roles' },
@@ -1396,20 +1384,13 @@
               }
             ]
           }),
-          h('section', { className: 'ag-ref-panel', 'aria-label': 'Incident examples and evidence preservation' },
-            h('div', { className: 'ag-grid-2' },
-              h('div', null,
-                h('h3', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'alertTriangle', size: 15 }), 'What counts as an incident?'),
-                h('p', { className: 'ag-ref-text' },
-                  'Client data in an unapproved tool; Red-zone data or a non-cleared client\'s material in any AI tool (without an approved exception); wrong or harmful AI content delivered to a client or learner; an IP or consent breach; a client complaint about undisclosed AI use; a compromised account; exposed credentials; or an unapproved feature or tool found in use.'
-                )
-              ),
-              h('div', null,
-                h('h3', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'shield', size: 15 }), 'Preserve evidence'),
-                h('p', { className: 'ag-ref-text' },
-                  'Do not delete chats or files yourself—IT Security preserves evidence first. Asking questions never leads to blame.'
-                )
-              )
+          h('details', { className: 'ag-incident-details' },
+            h('summary', { className: 'ag-incident-summary' },
+              h(G.Icon, { name: 'alertTriangle', size: 15 }),
+              'What counts as an incident?'
+            ),
+            h('p', { className: 'ag-ref-text', style: { margin: '10px 0 0' } },
+              'Client data in an unapproved tool; Red-zone data or a non-cleared client\'s material in any AI tool (without an approved exception); wrong or harmful AI content delivered to a client or learner; an IP or consent breach; a client complaint about undisclosed AI use; a compromised account; exposed credentials; or an unapproved feature or tool found in use.'
             )
           )
         );
@@ -1812,8 +1793,8 @@
             isComplete
               ? h(ctx.L2.CompletionEmblem, { passed: passed })
               : h('div', { className: 'ed-flat-cover-art', 'aria-hidden': 'true' },
-                  h('img', { src: 'assets/flat/badge18.svg', alt: '', className: 'ed-flat-badge17' })
-                )
+                h('img', { src: 'assets/flat/badge18.svg', alt: '', className: 'ed-flat-badge17' })
+              )
           ),
           h('section', { className: 'ed-essentials-strip ed-essentials-strip--quiet', 'aria-label': 'Course essentials' },
             h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Audience'), h('span', { className: 'ed-ess-val' }, 'Staff, contractors and freelancers')),
