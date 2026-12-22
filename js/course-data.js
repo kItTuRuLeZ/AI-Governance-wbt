@@ -78,12 +78,34 @@
     slots.forEach(function (slot, k) { SCREENS[slot] = order[k]; });
   }
 
-  function renderQuizStrip(h, ctx, qId) {
+  var QUIZ_TOPICS = {
+    q01: { art: 'assets/flat/9.svg', label: 'Highest-Zone Rule' },
+    q02: { art: 'assets/flat/10.svg', label: 'Approved Tools' },
+    q03: { art: 'assets/flat/11.svg', label: 'Client Clearance' },
+    q04: { art: 'assets/flat/12.svg', label: 'Personal Data & PII' },
+    q05: { art: 'assets/flat/13.svg', label: 'Human Review' },
+    q06: { art: 'assets/flat/14.svg', label: 'Voice & Likeness' },
+    q07: { art: 'assets/flat/15.svg', label: 'Zero-Exception Rules' },
+    q08: { art: 'assets/flat/16.svg', label: '24-Hour Reporting' }
+  };
+
+  function renderQuizRail(h, ctx, qId) {
     var qs = SCREENS.filter(isQuizScreen);
     var curNum = quizNumber(qId);
-    return h('div', { className: 'ed-quiz-strip', 'aria-label': 'Assessment progress' },
-      h('span', { className: 'ed-quiz-strip-label' }, 'Question ' + curNum + ' of ' + qs.length),
-      h('div', { className: 'ed-quiz-segs' },
+    var topic = QUIZ_TOPICS[qId] || QUIZ_TOPICS.q01;
+    var answeredCount = qs.filter(function (s) {
+      var qid = s.id.slice(-3);
+      return Boolean((ctx.answers && ctx.answers[qid] !== undefined) || (ctx.kcResponses && ctx.kcResponses[qid] && ctx.kcResponses[qid].submitted));
+    }).length;
+    return h('aside', { className: 'ed-quiz-rail', 'aria-label': 'Assessment progress and topic' },
+      h('div', { className: 'ed-quiz-rail-top' },
+        h('span', { className: 'ed-quiz-rail-kicker' }, 'Question ' + curNum + ' of ' + qs.length),
+        h('strong', { className: 'ed-quiz-rail-topic' }, topic.label)
+      ),
+      h('div', { className: 'ed-quiz-rail-art-wrap' },
+        h('img', { src: topic.art, alt: '', className: 'ed-quiz-rail-art', 'aria-hidden': 'true' })
+      ),
+      h('div', { className: 'ed-quiz-rail-segs' },
         qs.map(function (s, idx) {
           var qid = s.id.slice(-3);
           var isCur = qid === qId;
@@ -94,7 +116,8 @@
             title: 'Question ' + (idx + 1) + (isAns ? ' (answered)' : '')
           });
         })
-      )
+      ),
+      h('p', { className: 'ed-quiz-rail-meta' }, answeredCount + ' of ' + qs.length + ' answered · Pass mark 7 of 8 (88%)')
     );
   }
 
@@ -131,8 +154,26 @@
         title: cfg.screenTitle,
         lead: lead
       }),
-      cfg.isFinal && renderQuizStrip(h, ctx, cfg.id),
-      cfg.scenario
+      cfg.isFinal
+        ? h('div', { className: 'ed-quiz-layout' },
+          renderQuizRail(h, ctx, cfg.id),
+          h('div', { className: 'ed-quiz-main' },
+            h(G.KnowledgeCheck, {
+              key: cfg.id,
+              id: cfg.id,
+              eyebrow: eyebrow,
+              question: cfg.question,
+              options: opts,
+              initialChoice: response && response.choice,
+              initialSubmitted: Boolean(response && response.submitted),
+              maxAttempts: 1,
+              initialAttempts: response && response.attempts,
+              hideAnswerFeedback: true
+            }),
+            assessmentNavigation(G, h, ctx, cfg.id)
+          )
+        )
+        : cfg.scenario
         ? h('div', { className: 'ed-kc-layout' },
           cfg.scenario,
           h('div', { className: 'ed-kc-main' },
@@ -143,18 +184,18 @@
               question: cfg.question,
               options: opts,
               initialChoice: response && response.choice,
-              initialSubmitted: Boolean(response && (cfg.isFinal ? response.submitted : response.feedbackShown)),
-              maxAttempts: cfg.isFinal ? 1 : 2,
+              initialSubmitted: Boolean(response && response.feedbackShown),
+              maxAttempts: 2,
               initialAttempts: response && response.attempts,
               // Feedback visibility is separate from terminal completion on attempt 1.
-              onSubmitResult: !cfg.isFinal ? function (choice, done, attempts) {
+              onSubmitResult: function (choice, done, attempts) {
                 ctx.updateKCResponse(cfg.id, { choice: choice, submitted: done, attempts: attempts, feedbackShown: true });
                 if (done) ctx.markComplete();
-              } : undefined,
-              onRetry: !cfg.isFinal ? function (choice, attempts) {
+              },
+              onRetry: function (choice, attempts) {
                 ctx.updateKCResponse(cfg.id, { choice: choice, submitted: false, attempts: attempts, feedbackShown: false });
-              } : undefined,
-              hideAnswerFeedback: Boolean(cfg.isFinal)
+              },
+              hideAnswerFeedback: false
             })
           )
         )
@@ -165,20 +206,19 @@
           question: cfg.question,
           options: opts,
           initialChoice: response && response.choice,
-          initialSubmitted: Boolean(response && (cfg.isFinal ? response.submitted : response.feedbackShown)),
-          maxAttempts: cfg.isFinal ? 1 : 2,
+          initialSubmitted: Boolean(response && response.feedbackShown),
+          maxAttempts: 2,
           initialAttempts: response && response.attempts,
           // Feedback visibility is separate from terminal completion on attempt 1.
-          onSubmitResult: !cfg.isFinal ? function (choice, done, attempts) {
+          onSubmitResult: function (choice, done, attempts) {
             ctx.updateKCResponse(cfg.id, { choice: choice, submitted: done, attempts: attempts, feedbackShown: true });
             if (done) ctx.markComplete();
-          } : undefined,
-          onRetry: !cfg.isFinal ? function (choice, attempts) {
+          },
+          onRetry: function (choice, attempts) {
             ctx.updateKCResponse(cfg.id, { choice: choice, submitted: false, attempts: attempts, feedbackShown: false });
-          } : undefined,
-          hideAnswerFeedback: Boolean(cfg.isFinal)
-        }),
-      cfg.isFinal && assessmentNavigation(G, h, ctx, cfg.id)
+          },
+          hideAnswerFeedback: false
+        })
     );
   }
 
@@ -311,17 +351,9 @@
       topicId: 't1',
       type: 'cover',
       render: function (G, h, ctx) {
-        var coreApi = null;
-        function handleStartHover(active) {
-          if (coreApi) coreApi.setAlign(active);
-        }
-        function handleStartClick() {
-          if (coreApi) coreApi.pulse();
-          ctx.goNext();
-        }
         return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight' },
           h('div', { className: 'ed-midnight-top' },
-            h('img', { src: 'assets/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
+            h('img', { src: 'assets/flat/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
             h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
             h('span', { className: 'ed-midnight-tag' }, 'Using AI the Aptara Way')
           ),
@@ -346,21 +378,15 @@
               h('div', { className: 'ed-launch-cta' },
                 h('button', {
                   type: 'button',
-                  className: 'ed-launch-start',
-                  onMouseEnter: function () { handleStartHover(true); },
-                  onMouseLeave: function () { handleStartHover(false); },
-                  onFocus: function () { handleStartHover(true); },
-                  onBlur: function () { handleStartHover(false); },
-                  onClick: handleStartClick
+                  className: 'ed-launch-start ed-launch-start--yellow',
+                  onClick: ctx.goNext
                 },
                   'Start course',
                   h(G.Icon, { name: 'chevronRight', size: 18 })
                 )
               )
             ),
-            h(ctx.L2.IntelligenceCoreStage, {
-              onCoreApi: function (api) { coreApi = api; }
-            })
+            h(ctx.L2.FlatCoverVisual, {})
           ),
           h('section', { className: 'ed-essentials-strip ed-essentials-strip--quiet', 'aria-label': 'Course essentials' },
             h('div', { className: 'ed-ess-cell' },
@@ -402,7 +428,7 @@
               slotId: 'wistia-video-1',
               videoId: '27btnu391w',
               embedUrl: 'https://fast.wistia.net/embed/iframe/27btnu391w',
-              posterUrl: 'assets/hero-governance.jpg',
+              posterUrl: 'assets/flat/cover.png',
               duration: '0:47',
               onComplete: ctx.markVideoComplete,
               externalUrl: 'https://aptaracorp.wistia.com/s/9ld93l230k1dkfg',
@@ -559,6 +585,7 @@
                 label: 'Three Zones (G1)',
                 body: h('div', { className: 'ag-zone-grid', 'aria-label': 'G1: The three zones' },
                   h('article', { className: 'ag-zone-card ag-zone-card--green' },
+                    h('img', { src: 'assets/flat/0.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' }),
                     h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, h(G.Icon, { name: 'check', size: 13 }), 'Green · Low risk'),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Internal or non-confidential work, no client or learner data, with human review.'),
                     h('ul', { className: 'ag-zone-list' },
@@ -567,6 +594,7 @@
                     )
                   ),
                   h('article', { className: 'ag-zone-card ag-zone-card--amber' },
+                    h('img', { src: 'assets/flat/1.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' }),
                     h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, h(G.Icon, { name: 'alert', size: 13 }), 'Amber · Controlled'),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Confidential material from a client cleared for AI; client- or learner-facing final deliverables; material client impact; significant automation.'),
                     h('ul', { className: 'ag-zone-list' },
@@ -575,6 +603,7 @@
                     )
                   ),
                   h('article', { className: 'ag-zone-card ag-zone-card--red' },
+                    h('img', { src: 'assets/flat/2.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' }),
                     h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, h(G.Icon, { name: 'shield', size: 13 }), 'Red · Not permitted'),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Not permitted. Stop immediately and ask the AI Review Group for an alternative.'),
                     h('ul', { className: 'ag-zone-list' },
@@ -669,9 +698,9 @@
             eyebrow: 'Zone sorting activity',
             prompt: 'Place all 8 items into the correct risk zone:',
             zones: [
-              { id: 'green', tone: 'green', title: 'Green (Low risk)' },
-              { id: 'amber', tone: 'amber', title: 'Amber (Cleared client / deliverable)' },
-              { id: 'red', tone: 'red', title: 'Red (Not permitted)' }
+              { id: 'green', tone: 'green', title: 'Green', sub: 'Low risk', art: 'assets/flat/0.svg' },
+              { id: 'amber', tone: 'amber', title: 'Amber', sub: 'Controlled use', art: 'assets/flat/1.svg' },
+              { id: 'red', tone: 'red', title: 'Red', sub: 'Not permitted', art: 'assets/flat/2.svg' }
             ],
             items: [
               { id: 'i1', label: 'Brainstorming ideas', zone: 'green' },
@@ -709,7 +738,7 @@
           scenario: h('aside', { className: 'ed-scenario-panel' },
             h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
             h('img', {
-              src: 'assets/kc-l3-meeting.jpg',
+              src: 'assets/flat/kc-l3-meeting.jpg',
               alt: 'Professionals reviewing a confidential client slide alongside an AI meeting summary',
               className: 'ed-scenario-img'
             }),
@@ -1019,7 +1048,7 @@
           scenario: h('aside', { className: 'ed-scenario-panel' },
             h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
             h('img', {
-              src: 'assets/kc-l5-connector.jpg',
+              src: 'assets/flat/kc-l5-connector.jpg',
               alt: 'Approved workspace beside a locked unlisted AI connector',
               className: 'ed-scenario-img'
             }),
@@ -1058,26 +1087,31 @@
             steps: [
               {
                 label: 'Contract',
+                art: 'assets/flat/3.svg',
                 title: 'Check the contract for AI clauses',
                 body: 'Verify whether the client contract permits, restricts or prohibits AI use before touching any client material.'
               },
               {
                 label: 'Register',
+                art: 'assets/flat/4.svg',
                 title: 'Confirm the client on the Client AI-Permission Register',
                 body: 'A client not on the register is not cleared, and its material is Red. Check any conditions on the register entry, for example, no upload of source files or limits on tools.'
               },
               {
                 label: 'Dedicated Project',
+                art: 'assets/flat/5.svg',
                 title: 'Work only in that client\'s dedicated Project',
                 body: 'Use that client\'s own Project on the approved platform. Never mix clients in one Project or chat—a campaign with several clients needs one Project per client. Share Projects only inside Aptara.'
               },
               {
                 label: 'Review',
+                art: 'assets/flat/6.svg',
                 title: 'Review the output',
                 body: 'Perform required human and SME review and record documented Amber sign-off before anything moves forward.'
               },
               {
                 label: 'Deliver',
+                art: 'assets/flat/7.svg',
                 title: 'Deliver with required disclosure',
                 body: 'Deliver only after sign-off and disclosure requirements are met.'
               }
@@ -1111,7 +1145,7 @@
           scenario: h('aside', { className: 'ed-scenario-panel' },
             h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
             h('img', {
-              src: 'assets/kc-l6-register.jpg',
+              src: 'assets/flat/kc-l6-register.jpg',
               alt: 'Client AI-Permission Register showing an unlisted client warning',
               className: 'ed-scenario-img'
             }),
@@ -1216,7 +1250,7 @@
           scenario: h('aside', { className: 'ed-scenario-panel' },
             h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
             h('img', {
-              src: 'assets/kc-l7-sme.jpg',
+              src: 'assets/flat/kc-l7-sme.jpg',
               alt: 'Subject-matter expert reviewing an AI-drafted compliance quiz',
               className: 'ed-scenario-img'
             }),
@@ -1249,11 +1283,14 @@
             title: 'When something goes wrong',
             lead: 'Recognise suspected AI incidents early and escalate without waiting to confirm severity.'
           }),
-          h('section', { className: 'ag-incident-strip', 'aria-label': 'Immediate reporting instructions' },
-            h('div', null,
-              h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '6px' } }, 'Deadline: Within 24 hours'),
-              h('h2', { className: 'ag-h2', style: { margin: '4px 0' } }, 'Report immediately'),
-              h('p', { className: 'ag-ref-text' }, 'Notify all three approved roles at once—do not wait to see how serious it is.')
+          h('section', { className: 'ag-incident-strip ag-incident-strip--flat', 'aria-label': 'Immediate reporting instructions' },
+            h('div', { className: 'ag-incident-main' },
+              h('img', { src: 'assets/flat/8.svg', alt: '', className: 'ag-incident-siren', 'aria-hidden': 'true' }),
+              h('div', null,
+                h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '6px' } }, 'Deadline: Within 24 hours'),
+                h('h2', { className: 'ag-h2', style: { margin: '4px 0' } }, 'Report immediately'),
+                h('p', { className: 'ag-ref-text' }, 'Notify all three approved roles at once—do not wait to see how serious it is.')
+              )
             ),
             h('div', { className: 'ag-incident-roles' },
               h('div', { className: 'ag-role-chip' },
@@ -1276,26 +1313,31 @@
             steps: [
               {
                 label: 'Spot it (0h)',
+                icon: 'flag',
                 title: '1. Spot it — pause the workflow',
                 body: 'As soon as you suspect an incident, stop using the workflow immediately.'
               },
               {
                 label: 'Report (<24h)',
+                icon: 'clock',
                 title: '2. Report immediately (within 24 hours)',
                 body: 'Notify your Team Lead, the AI Governance Owner and Information Security. Asking questions never leads to blame.'
               },
               {
                 label: 'Contain',
+                icon: 'shield',
                 title: '3. Information Security leads containment',
                 body: 'Information Security leads the technical investigation, evidence preservation and containment.'
               },
               {
                 label: 'Legal notice',
+                icon: 'book',
                 title: '4. Legal decides on notification',
                 body: 'Legal decides whether a client or regulator must be notified.'
               },
               {
                 label: 'Learn',
+                icon: 'check',
                 title: '5. Lessons learned and accountability',
                 body: 'Misuse can lead to loss of AI access or disciplinary action up to termination—but asking questions never leads to blame.'
               }
@@ -1342,7 +1384,7 @@
               slotId: 'wistia-video-2',
               videoId: '7kn2o48z4d',
               embedUrl: 'https://fast.wistia.net/embed/iframe/7kn2o48z4d',
-              posterUrl: 'assets/intelligence-core.png',
+              posterUrl: 'assets/flat/badge19.svg',
               duration: '0:52',
               onComplete: ctx.markVideoComplete,
               externalUrl: 'https://aptaracorp.wistia.com/s/8k88r0nlhgx9a9a',
@@ -1428,7 +1470,7 @@
             )
           ),
           h('aside', { className: 'ag-ass-intro-visual', 'aria-hidden': 'true' },
-            h('img', { src: 'assets/intelligence-core.png', alt: '', className: 'ag-ass-intro-core' }),
+            h('img', { src: 'assets/flat/badge18.svg', alt: '', className: 'ag-ass-intro-core' }),
             h('span', { className: 'ed-launch-kicker' }, 'Using AI the Aptara Way'),
             h('strong', { style: { fontSize: '22px', color: '#FFFFFF' } }, 'Final assessment')
           )
@@ -1544,31 +1586,35 @@
               ? 'Select all options that apply, then submit to view your completion card.'
               : 'Select all options that apply, then select Submit.'
           }),
-          renderQuizStrip(h, ctx, 'q05'),
-          h(ctx.L2.MultiKnowledgeCheck, {
-            key: 'q05',
-            eyebrow: 'Question ' + quizNumber('q05') + ' of 8 · Multiple response',
-            question: 'Select all Red-zone data.',
-            initialChosen: ctx.kcResponses.q05 && ctx.kcResponses.q05.chosen,
-            initialSubmitted: ctx.kcResponses.q05 && ctx.kcResponses.q05.submitted,
-            hideAnswerFeedback: true,
-            options: quizOptions('q05', [
-              { text: 'Learner completion records', correct: true },
-              { text: 'An API key', correct: true },
-              { text: 'Aptara\'s own storyboard template', correct: false },
-              { text: 'An internal strategy paper', correct: true },
-              { text: 'Public or generic content', correct: false }
-            ]),
-            feedbackCorrect: 'Correct. Personal data, credentials and internal strategy documents are Red. Aptara templates and public content are Green.',
-            feedbackIncorrect: 'Not quite. Personal data (learner completion records), credentials (an API key) and internal strategy documents are Red. Aptara templates and public content are Green.',
-            onSelectionChange: function (chosen) {
-              ctx.updateKCResponse('q05', { chosen: chosen, submitted: false });
-            },
-            onSubmitResult: function (isCorrect, chosen) {
-              ctx.recordAssessment('q05', isCorrect, 8, { chosen: chosen, submitted: true });
-            }
-          }),
-          assessmentNavigation(G, h, ctx, 'q05')
+          h('div', { className: 'ed-quiz-layout' },
+            renderQuizRail(h, ctx, 'q05'),
+            h('div', { className: 'ed-quiz-main' },
+              h(ctx.L2.MultiKnowledgeCheck, {
+                key: 'q05',
+                eyebrow: 'Question ' + quizNumber('q05') + ' of 8 · Multiple response',
+                question: 'Select all Red-zone data.',
+                initialChosen: ctx.kcResponses.q05 && ctx.kcResponses.q05.chosen,
+                initialSubmitted: ctx.kcResponses.q05 && ctx.kcResponses.q05.submitted,
+                hideAnswerFeedback: true,
+                options: quizOptions('q05', [
+                  { text: 'Learner completion records', correct: true },
+                  { text: 'An API key', correct: true },
+                  { text: 'Aptara\'s own storyboard template', correct: false },
+                  { text: 'An internal strategy paper', correct: true },
+                  { text: 'Public or generic content', correct: false }
+                ]),
+                feedbackCorrect: 'Correct. Personal data, credentials and internal strategy documents are Red. Aptara templates and public content are Green.',
+                feedbackIncorrect: 'Not quite. Personal data (learner completion records), credentials (an API key) and internal strategy documents are Red. Aptara templates and public content are Green.',
+                onSelectionChange: function (chosen) {
+                  ctx.updateKCResponse('q05', { chosen: chosen, submitted: false });
+                },
+                onSubmitResult: function (isCorrect, chosen) {
+                  ctx.recordAssessment('q05', isCorrect, 8, { chosen: chosen, submitted: true });
+                }
+              }),
+              assessmentNavigation(G, h, ctx, 'q05')
+            )
+          )
         );
       }
     },
@@ -1655,7 +1701,7 @@
 
         return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight', 'aria-label': 'Course completion summary' },
           h('div', { className: 'ed-midnight-top' },
-            h('img', { src: 'assets/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
+            h('img', { src: 'assets/flat/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
             h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
             h('span', { className: 'ed-midnight-tag' }, 'Using AI the Aptara Way')
           ),
@@ -1677,13 +1723,13 @@
                 h('span', { className: 'ed-launch-plain-item' }, 'Estimated duration: 30 min')
               ),
               h('div', { className: 'ed-launch-cta', style: { display: 'flex', flexWrap: 'wrap', gap: '12px' } },
-                !passed && h('button', { type: 'button', className: 'ed-launch-start', onClick: ctx.resetAssessment },
+                !passed && h('button', { type: 'button', className: 'ed-launch-start ed-launch-start--yellow', onClick: ctx.resetAssessment },
                   'Retake assessment',
                   h(G.Icon, { name: 'chevronRight', size: 18 })
                 ),
                 h('button', {
                   type: 'button',
-                  className: passed ? 'ed-launch-start' : 'ed-launch-secondary',
+                  className: passed ? 'ed-launch-start ed-launch-start--yellow' : 'ed-launch-secondary',
                   onClick: ctx.reviewCourse
                 },
                   'Review the course',
@@ -1691,10 +1737,7 @@
                 )
               )
             ),
-            h('div', { className: 'ed-core-stage', 'aria-hidden': 'true' },
-              h('div', { className: 'ed-core-pool' }),
-              h('img', { src: 'assets/intelligence-core.png', alt: '', className: 'ed-core-poster-img is-paused' })
-            )
+            h(ctx.L2.CompletionEmblem, { passed: passed })
           ),
           h('section', { className: 'ed-essentials-strip ed-essentials-strip--quiet', 'aria-label': 'Course essentials' },
             h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Audience'), h('span', { className: 'ed-ess-val' }, 'Staff, contractors and freelancers')),

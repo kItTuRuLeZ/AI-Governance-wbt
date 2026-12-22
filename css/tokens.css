@@ -1,12 +1,20 @@
 /* ==========================================================================
-   AI Governance Training — Modern Enterprise Editorial Design Tokens
-   Phase B Rollout (Approved Prototype Direction)
+   AI Governance Training — Flat Editorial Design Tokens
+   Local Manrope variable font (OFL), zero shadows, WCAG AA+ contrast.
    ========================================================================== */
+
+@font-face {
+  font-family: "Manrope";
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/manrope.woff2") format("woff2");
+}
 
 :root,
 [data-theme="light"] {
   --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-display);
   --font-mono: var(--font-sans);
 
@@ -19,60 +27,64 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
   --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-xl: 14px;
   --radius-pill: 999px;
 
-  /* Core Palette */
-  --bg-canvas: #F4F7FA;
+  /* Flat Light Palette */
+  --bg-canvas: #F2F6F7;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #EBF0F5;
+  --bg-subtle: #E8EFF3;
   --bg-elevated: #FFFFFF;
-  --border-subtle: #DCE3EC;
-  --border-strong: #9FB0C3;
+  --border-subtle: #C9DBE0;
+  --border-strong: #9FB6C2;
 
-  --ink-primary: #142B40;
-  --ink-secondary: #516578;
-  --ink-muted: #5A6E82;
+  --ink-primary: #112E46;
+  --ink-secondary: #435A6D;
+  --ink-muted: #4A6275;
 
-  /* Signature Teal */
-  --accent: #007F78;
-  --accent-hover: #006660;
-  --accent-soft: #E5F4F3;
-  --accent-border: #8CD3CE;
+  /* Brand & Action Accents */
+  --accent: #00796F;
+  --accent-hover: #006159;
+  --accent-soft: #DAF5EF;
+  --accent-border: #008577;
   --on-accent: #FFFFFF;
 
-  /* Semantic Risk Zones (Color + Text + Icon) */
-  --zone-green: #16855B;
-  --zone-green-ink: #0F6343;
-  --zone-green-soft: #EAF6F1;
-  --zone-green-border: #9FD6C0;
+  --navy: #0A2C47;
+  --mint: #62F0D0;
+  --yellow: #FFCF46;
 
-  --zone-amber: #B7791F;
-  --zone-amber-ink: #84530D;
-  --zone-amber-soft: #FEF7EC;
-  --zone-amber-border: #E7C389;
+  /* Semantic Risk Zones (Solid Tints, WCAG AA+) */
+  --zone-green: #006B50;
+  --zone-green-ink: #005842;
+  --zone-green-soft: #DAF7EB;
+  --zone-green-border: #A8DFCC;
 
-  --zone-red: #B93B42;
-  --zone-red-ink: #96262D;
-  --zone-red-soft: #FDF1F2;
-  --zone-red-border: #E8B0B3;
+  --zone-amber: #925200;
+  --zone-amber-ink: #7A4400;
+  --zone-amber-soft: #FFF0CB;
+  --zone-amber-border: #F1D597;
+
+  --zone-red: #AF2B3E;
+  --zone-red-ink: #922031;
+  --zone-red-soft: #FFE2E3;
+  --zone-red-border: #F4BCBF;
 
   /* Answer correctness (distinct from Risk Zones) */
-  --feedback-ok-ink: #0B5563;
-  --feedback-ok-bg: #E7F5F8;
-  --feedback-ok-border: #8FCAD6;
+  --feedback-ok-ink: #064E46;
+  --feedback-ok-bg: #DAF5EF;
+  --feedback-ok-border: #008577;
 
-  --feedback-err-ink: #8C2D19;
-  --feedback-err-bg: #FDF2EF;
-  --feedback-err-border: #E8B5A8;
+  --feedback-err-ink: #8A1F2E;
+  --feedback-err-bg: #FFE2E3;
+  --feedback-err-border: #E08E96;
 
-  --focus-ring: #007F78;
-  --shadow-sm: 0 1px 3px rgba(20, 43, 64, 0.06);
-  --shadow-md: 0 10px 30px rgba(20, 43, 64, 0.09);
-  --shadow-lg: 0 20px 48px rgba(20, 43, 64, 0.12);
+  --focus-ring: #00796F;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
 
   /* Compatibility Aliases for vendor/bundle.css */
   --surface: var(--bg-canvas);
@@ -96,50 +108,54 @@
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #081322;
-  --bg-surface: #0F1F33;
-  --bg-subtle: #162A44;
-  --bg-elevated: #19304C;
-  --border-subtle: #243C5A;
-  --border-strong: #4F6F94;
+  --bg-canvas: #071929;
+  --bg-surface: #0D253D;
+  --bg-subtle: #13314F;
+  --bg-elevated: #13314F;
+  --border-subtle: #234769;
+  --border-strong: #4A7499;
 
-  --ink-primary: #F1F5F9;
-  --ink-secondary: #C2D1DF;
-  --ink-muted: #93A8BE;
+  --ink-primary: #F2F6F9;
+  --ink-secondary: #D1E5EC;
+  --ink-muted: #A9C4D4;
 
-  --accent: #22D3EE;
-  --accent-hover: #5CE1F5;
-  --accent-soft: rgba(34, 211, 238, 0.14);
-  --accent-border: rgba(34, 211, 238, 0.42);
-  --on-accent: #061824;
+  --accent: #62F0D0;
+  --accent-hover: #8DF6DF;
+  --accent-soft: rgba(98, 240, 208, 0.16);
+  --accent-border: rgba(98, 240, 208, 0.55);
+  --on-accent: #061D32;
 
-  --zone-green: #34D399;
-  --zone-green-ink: #6EE7B7;
-  --zone-green-soft: rgba(22, 133, 91, 0.18);
-  --zone-green-border: rgba(52, 211, 153, 0.38);
+  --navy: #0A2C47;
+  --mint: #62F0D0;
+  --yellow: #FFCF46;
 
-  --zone-amber: #F5B942;
-  --zone-amber-ink: #FCD37A;
-  --zone-amber-soft: rgba(183, 121, 31, 0.20);
-  --zone-amber-border: rgba(245, 185, 66, 0.42);
+  --zone-green: #58E6B8;
+  --zone-green-ink: #8CF2D1;
+  --zone-green-soft: rgba(0, 107, 80, 0.34);
+  --zone-green-border: rgba(88, 230, 184, 0.50);
 
-  --zone-red: #F87171;
-  --zone-red-ink: #FCA5A5;
-  --zone-red-soft: rgba(185, 59, 66, 0.22);
-  --zone-red-border: rgba(248, 113, 113, 0.44);
+  --zone-amber: #FFCF46;
+  --zone-amber-ink: #FFE28A;
+  --zone-amber-soft: rgba(146, 82, 0, 0.36);
+  --zone-amber-border: rgba(255, 207, 70, 0.50);
 
-  --feedback-ok-ink: #7DD3FC;
-  --feedback-ok-bg: rgba(14, 116, 144, 0.22);
-  --feedback-ok-border: rgba(125, 211, 252, 0.38);
+  --zone-red: #FF8A95;
+  --zone-red-ink: #FFB3BA;
+  --zone-red-soft: rgba(175, 43, 62, 0.36);
+  --zone-red-border: rgba(255, 138, 149, 0.52);
 
-  --feedback-err-ink: #FDBA74;
-  --feedback-err-bg: rgba(154, 52, 18, 0.24);
-  --feedback-err-border: rgba(253, 186, 116, 0.40);
+  --feedback-ok-ink: #8DF6DF;
+  --feedback-ok-bg: rgba(0, 121, 111, 0.34);
+  --feedback-ok-border: rgba(98, 240, 208, 0.52);
 
-  --focus-ring: #5EEAD4;
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
-  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.60);
+  --feedback-err-ink: #FFB3BA;
+  --feedback-err-bg: rgba(175, 43, 62, 0.36);
+  --feedback-err-border: rgba(255, 138, 149, 0.52);
+
+  --focus-ring: #62F0D0;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
 
   /* Compatibility Aliases */
   --surface: var(--bg-canvas);
@@ -153,7 +169,7 @@
   --on-charter: var(--on-accent);
   --charter-soft: var(--accent-soft);
   --brass: var(--zone-amber);
-  --on-brass: #2A1D04;
+  --on-brass: #061D32;
   --brass-soft: var(--zone-amber-soft);
   --correct: var(--feedback-ok-ink);
   --correct-soft: var(--feedback-ok-bg);

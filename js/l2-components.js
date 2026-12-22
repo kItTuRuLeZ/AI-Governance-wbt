@@ -153,38 +153,55 @@
     }
 
     var visitedCount = Object.keys(visited).length;
-    var allStepsDone = steps.length > 0 && visitedCount === steps.length;
+    var hasArt = steps.some(function (st) { return Boolean(st.art); });
 
-    return h('div', { className: 'ag-stepper' },
-      h('div', { className: 'ed-interactive-bar' },
-        h('span', { className: 'ed-interactive-cue' },
-          h(G.Icon, { name: 'sliders', size: 14 }),
-          'Select each step to explore'
-        ),
-        h('span', { className: 'ed-interactive-count' + (allStepsDone ? ' is-done' : '') },
-          allStepsDone && h(G.Icon, { name: 'check', size: 13 }),
-          visitedCount + ' of ' + steps.length + ' reviewed'
-        )
+    return h('div', { className: 'ag-stepper' + (hasArt ? ' ag-stepper--art' : ' ag-stepper--icons') },
+      p.heading && h('div', { className: 'ag-stepper-head' },
+        h('span', { className: 'ag-eyebrow' }, p.heading),
+        h('span', { className: 'ag-stepper-count' }, visitedCount + ' of ' + steps.length + ' reviewed')
       ),
       h('div', { className: 'ag-stepper-nav', role: 'navigation', 'aria-label': p.label || 'Process steps' },
         steps.map(function (st, idx) {
           var isVis = !!visited[idx];
           var isCur = idx === current;
+          var isPrevVis = idx > 0 && !!visited[idx - 1];
           return h('button', {
             key: idx,
             type: 'button',
-            className: 'ag-step-btn' + (isVis && !isCur ? ' is-visited' : ''),
+            className: 'ag-step-node' + (isCur ? ' is-current' : '') + (isVis ? ' is-visited' : '') + (isPrevVis ? ' has-prev-done' : ''),
             'aria-current': isCur ? 'step' : undefined,
             onClick: function () { activate(idx); }
           },
-            h('span', { className: 'ag-step-num' }, (isVis && !isCur) ? h(G.Icon, { name: 'check', size: 12 }) : String(idx + 1)),
-            h('span', null, st.label)
+            st.art
+              ? h('img', { src: st.art, alt: '', className: 'ag-step-art', 'aria-hidden': 'true' })
+              : h('span', { className: 'ag-step-circle' },
+                  h(G.Icon, { name: st.icon || 'check', size: 26 })
+                ),
+            h('span', { className: 'ag-step-label-row' },
+              hasArt && h('span', { className: 'ag-step-badge' },
+                (isVis && !isCur) ? h(G.Icon, { name: 'check', size: 12 }) : String(idx + 1)
+              ),
+              h('span', { className: 'ag-step-label' }, st.label)
+            )
           );
         })
       ),
       h('div', { className: 'ag-step-panel', role: 'region', 'aria-live': 'polite' },
-        h('h3', { className: 'ag-h3' }, step.title),
-        h('p', { style: { margin: '8px 0 0' } }, step.body)
+        h('div', { className: 'ag-step-panel-top' },
+          h('span', { className: 'ag-eyebrow' }, 'Step ' + String(current + 1).padStart(2, '0') + ' / ' + String(steps.length).padStart(2, '0')),
+          !p.heading && h('span', { className: 'ag-stepper-count' }, visitedCount + ' of ' + steps.length + ' reviewed')
+        ),
+        h('div', { className: 'ag-step-panel-body' },
+          h('div', null,
+            h('h3', { className: 'ag-h3', style: { margin: '4px 0 6px' } }, step.title),
+            h('p', { style: { margin: 0, color: 'var(--ink-secondary)' } }, step.body)
+          ),
+          current < steps.length - 1 && h(G.Button, {
+            variant: 'primary',
+            iconAfter: 'chevronRight',
+            onClick: function () { activate(current + 1); }
+          }, 'Next step')
+        )
       )
     );
   }
@@ -352,9 +369,13 @@
               className: 'ag-dnd-zone-btn',
               disabled: submitted || !selectedId,
               'aria-label': selectedId ? 'Place selected item in ' + z.title : z.title + ' drop zone',
-              onClick: function () { if (selectedId) assign(selectedId, z.id); }
+              onClick: function () { if (selectedId) assign(z.id ? selectedId : null, z.id); }
             },
-              h('span', null, z.title),
+              z.art && h('img', { src: z.art, alt: '', className: 'ag-dnd-zone-art', 'aria-hidden': 'true' }),
+              h('span', { className: 'ag-dnd-zone-titles' },
+                h('span', { className: 'ag-dnd-zone-name' }, z.title),
+                z.sub && h('span', { className: 'ag-dnd-zone-sub' }, z.sub)
+              ),
               h('span', { className: 'ag-dnd-count' }, String(zoneItems.length))
             ),
             h('div', { className: 'ag-dnd-placed' },
@@ -831,50 +852,144 @@
       }
     ];
 
-    return h('div', { className: 'ag-sim', 'aria-label': 'Interactive AI Risk Tiering Practice Simulator' },
-      h('div', { className: 'ag-sim-questions' },
-        rows.map(function (r) {
-          return h('div', { key: r.key, className: 'ag-sim-row' },
-            h('span', { className: 'ag-sim-label' }, r.label),
-            h('div', { className: 'ag-sim-opts' },
-              r.opts.map(function (o) {
+    var stepIdxState = useState(0), stepIdx = stepIdxState[0], setStepIdx = stepIdxState[1];
+    var qHeadingRef = useRef(null);
+
+    function goStep(nextIdx) {
+      setStepIdx(nextIdx);
+      setTimeout(function () {
+        if (qHeadingRef.current && qHeadingRef.current.focus) qHeadingRef.current.focus();
+      }, 20);
+    }
+
+    var curRow = rows[stepIdx] || rows[0];
+    var curVal = state[curRow.key];
+    var factLines = [];
+    if (state.toolOk === 'yes') factLines.push('Tool registered and client cleared');
+    else if (state.toolOk) factLines.push('Tool/client check: ' + (state.toolOk === 'unsure' ? 'Not sure' : 'No'));
+    if (state.redData === 'no') factLines.push('No Red-zone data');
+    else if (state.redData) factLines.push('Red-zone data: ' + (state.redData === 'unsure' ? 'Not sure' : 'Yes'));
+    if (state.noReview === 'no') factLines.push('Human review documented');
+    else if (state.noReview) factLines.push('Unreviewed output risk: ' + (state.noReview === 'unsure' ? 'Not sure' : 'Yes'));
+    if (state.likeness === 'no') factLines.push('No real person likeness');
+    else if (state.likeness) factLines.push('Likeness: ' + (state.likeness === 'with_consent' ? 'Written consent' : 'No consent'));
+    if (state.clientWork === 'no') factLines.push('Internal non-confidential work');
+    else if (state.clientWork) factLines.push('Client/deliverable work: ' + (state.clientWork === 'unsure' ? 'Not sure' : 'Yes'));
+
+    var ringR = 58;
+    var ringCirc = 2 * Math.PI * ringR;
+    var ringOffset = ringCirc * (1 - answeredCount / 5);
+
+    return h('div', { className: 'ag-sim-wrap' },
+      h('div', { className: 'ag-sim-toolbar' },
+        h('button', {
+          type: 'button',
+          className: 'ag-sim-tool-btn',
+          disabled: answeredCount === 0,
+          onClick: function () { setState(emptyState); setTouched({}); setStepIdx(0); }
+        }, h(G.Icon, { name: 'rotateCcw', size: 15 }), 'Reset'),
+        h('button', {
+          type: 'button',
+          className: 'ag-sim-tool-btn',
+          onClick: function () {
+            setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' });
+            setTouched({ toolOk: true, redData: true, noReview: true, likeness: true, clientWork: true });
+            if (p.onComplete) p.onComplete();
+          }
+        }, h(G.Icon, { name: 'fileText', size: 15 }), 'Load example')
+      ),
+      h('div', { className: 'ag-sim', 'aria-label': 'Interactive AI Risk Tiering Practice Simulator' },
+        h('div', { className: 'ag-sim-qpanel' },
+          h('div', { className: 'ag-sim-qhead' },
+            h('span', { className: 'ag-eyebrow' }, 'Question ' + String(stepIdx + 1).padStart(2, '0') + ' / 05'),
+            h('div', { className: 'ag-sim-dots', role: 'navigation', 'aria-label': 'Simulator questions' },
+              rows.map(function (r, idx) {
+                var isAns = state[r.key] !== null;
+                var isCur = idx === stepIdx;
                 return h('button', {
-                  key: o.v,
+                  key: r.key,
                   type: 'button',
-                  className: 'ag-sim-btn',
-                  'aria-pressed': state[r.key] === o.v,
-                  onClick: function () { setField(r.key, o.v); }
-                }, o.l);
+                  className: 'ag-sim-dot' + (isCur ? ' is-current' : '') + (isAns ? ' is-answered' : ''),
+                  'aria-label': 'Question ' + (idx + 1) + (isAns ? ', answered' : ''),
+                  'aria-current': isCur ? 'step' : undefined,
+                  onClick: function () { goStep(idx); }
+                }, (isAns && !isCur) ? h(G.Icon, { name: 'check', size: 13 }) : String(idx + 1));
               })
             )
-          );
-        })
-      ),
-      h('div', { className: 'ag-sim-verdict ag-sim-verdict--' + zone, role: 'region', 'aria-live': 'polite' },
-        h('div', null,
-          h('span', { className: 'ag-eyebrow' }, 'Practice Simulator Verdict'),
-          h('div', { style: { marginTop: '10px' } },
-            h('span', { className: 'ag-zone-pill ag-zone-pill--' + zone }, title)
           ),
-          triggeredBy && h('span', { className: 'ag-sim-trigger' }, triggeredBy),
-          h('p', { style: { margin: '12px 0 0', fontWeight: 600, fontSize: '15px', lineHeight: '22px' } }, reason),
-          h('p', { style: { margin: '10px 0 0', fontSize: '14px', lineHeight: '21px', color: 'var(--ink-muted)' } },
-            h('strong', { style: { color: 'var(--ink)' } }, 'Next step: '),
-            action
+          h('div', { key: curRow.key, className: 'ag-sim-qbody' },
+            h('h3', { ref: qHeadingRef, tabIndex: -1, className: 'ag-sim-qtitle' }, curRow.label.replace(/^\d+\.\s*/, '')),
+            h('div', { className: 'ag-sim-radio-list', role: 'radiogroup', 'aria-label': curRow.label },
+              curRow.opts.map(function (o) {
+                var picked = curVal === o.v;
+                return h('label', {
+                  key: o.v,
+                  className: 'ag-sim-radio-row' + (picked ? ' is-selected' : '')
+                },
+                  h('input', {
+                    type: 'radio',
+                    name: 'sim-' + curRow.key,
+                    checked: picked,
+                    onChange: function () { setField(curRow.key, o.v); }
+                  }),
+                  h('span', { className: 'ag-sim-radio-circle', 'aria-hidden': 'true' }),
+                  h('span', null, o.l)
+                );
+              })
+            )
+          ),
+          h('div', { className: 'ag-sim-qfoot' },
+            h('button', {
+              type: 'button',
+              className: 'ag-btn ag-btn-secondary',
+              disabled: stepIdx === 0,
+              onClick: function () { goStep(Math.max(0, stepIdx - 1)); }
+            }, h(G.Icon, { name: 'chevronLeft', size: 16 }), 'Previous question'),
+            h('button', {
+              type: 'button',
+              className: 'ag-btn ag-btn-primary',
+              disabled: stepIdx >= rows.length - 1 || curVal === null,
+              onClick: function () { goStep(Math.min(rows.length - 1, stepIdx + 1)); }
+            }, 'Next question', h(G.Icon, { name: 'chevronRight', size: 16 }))
           )
         ),
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '12px', borderTop: '1px solid var(--line)' } },
-          h(G.Button, {
-            variant: 'secondary',
-            onClick: function () {
-              setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' });
-            }
-          }, 'Load example'),
-          h(G.Button, {
-            variant: 'secondary',
-            disabled: answeredCount === 0,
-            onClick: function () { setState(emptyState); setTouched({}); }
-          }, 'Reset')
+        h('div', { className: 'ag-sim-verdict ag-sim-verdict--' + zone, role: 'region', 'aria-live': 'polite' },
+          h('div', { className: 'ag-sim-vtop' },
+            h('div', null,
+              h('span', { className: 'ag-eyebrow', style: { color: '#71EFCE' } }, 'Practice verdict'),
+              h('h3', { className: 'ag-sim-vtitle' },
+                zone === 'neutral' ? (answeredCount > 0 ? 'In progress' : 'Awaiting answers') : title
+              )
+            ),
+            h('div', { className: 'ag-sim-ring-wrap', 'aria-hidden': 'true' },
+              h('svg', { width: 136, height: 136, viewBox: '0 0 136 136' },
+                h('circle', { cx: 68, cy: 68, r: ringR, fill: 'none', stroke: 'rgba(255,255,255,0.16)', strokeWidth: 10 }),
+                h('circle', {
+                  cx: 68, cy: 68, r: ringR, fill: 'none',
+                  stroke: zone === 'red' ? '#FF8A95' : (zone === 'amber' ? '#FFCF46' : '#58F1CB'),
+                  strokeWidth: 10,
+                  strokeLinecap: 'round',
+                  strokeDasharray: String(ringCirc),
+                  strokeDashoffset: String(ringOffset),
+                  transform: 'rotate(-90 68 68)',
+                  style: { transition: 'stroke-dashoffset 320ms cubic-bezier(.2,.8,.2,1)' }
+                })
+              ),
+              h('span', { className: 'ag-sim-ring-text' }, answeredCount + ' / 5')
+            )
+          ),
+          factLines.length > 0 && h('ul', { className: 'ag-sim-facts' },
+            factLines.map(function (f, fi) {
+              return h('li', { key: fi }, h(G.Icon, { name: 'check', size: 15 }), h('span', null, f));
+            })
+          ),
+          h('div', { className: 'ag-sim-vdesc' },
+            triggeredBy && h('span', { className: 'ag-sim-trigger' }, triggeredBy),
+            h('p', { style: { margin: triggeredBy ? '8px 0 0' : 0, fontSize: '15px', lineHeight: '22px' } }, reason),
+            (zone !== 'neutral' || answeredCount === 5) && h('p', { style: { margin: '8px 0 0', fontSize: '14px', lineHeight: '21px' } },
+              h('strong', null, 'Next step: '), action
+            )
+          )
         )
       )
     );
@@ -942,79 +1057,25 @@
     );
   }
 
-  /* ---------- IntelligenceCoreStage (3D WebGL Cover Visual + Static Poster Fallback) ---------- */
-  function IntelligenceCoreStage(p) {
-    var canvasRef = useRef(null);
-    var coreRef = useRef(null);
-    var rState = useState(false), ready = rState[0], setReady = rState[1];
-    var pState = useState(false), paused = pState[0], setPaused = pState[1];
-    var fState = useState(false), fallbackOnly = fState[0], setFallbackOnly = fState[1];
-
-    useEffect(function () {
-      var canvas = canvasRef.current;
-      if (!canvas || !global.AIGovCore3D) {
-        setFallbackOnly(true);
-        return;
-      }
-      var instance = global.AIGovCore3D.create(canvas, {
-        onReady: function () { setReady(true); }
-      });
-      if (!instance) {
-        setFallbackOnly(true);
-        return;
-      }
-      coreRef.current = instance;
-      if (p.onCoreApi) p.onCoreApi(instance);
-      return function () {
-        if (p.onCoreApi) p.onCoreApi(null);
-        instance.dispose();
-        coreRef.current = null;
-      };
-    }, []);
-
-    function togglePause() {
-      var next = !paused;
-      setPaused(next);
-      if (coreRef.current) coreRef.current.setPaused(next);
-    }
-
-    return h('div', { className: 'ed-core-stage', 'aria-hidden': 'true' },
-      h('div', { className: 'ed-core-pool' }),
+  /* ---------- FlatCoverVisual (Flat Editorial Illustration, Zero 3D/WebGL) ---------- */
+  function FlatCoverVisual() {
+    return h('div', { className: 'ed-flat-cover-art', 'aria-hidden': 'true' },
       h('img', {
-        src: 'assets/intelligence-core.png',
+        src: 'assets/flat/cover.png',
         alt: '',
-        className: 'ed-core-poster-img' + (paused ? ' is-paused' : '')
-      }),
-      !fallbackOnly && h('canvas', {
-        ref: canvasRef,
-        className: 'ed-core-canvas ed-core-canvas--overlay' + (ready ? ' is-ready' : '')
-      }),
-      !fallbackOnly && h('button', {
-        type: 'button',
-        className: 'ed-core-pause',
-        'aria-hidden': 'false',
-        'aria-label': paused ? 'Resume 3D animation' : 'Pause 3D animation',
-        onClick: togglePause
-      }, paused ? 'Resume motion' : 'Pause motion')
+        className: 'ed-flat-cover-img'
+      })
     );
   }
 
-  /* ---------- CompletionEmblem (Static orbital rings echoing the launch core) ---------- */
-  function CompletionEmblem(p) {
-    var tone = p.passed ? '#16855B' : '#B7791F';
-    return h('svg', {
-      width: 68,
-      height: 68,
-      viewBox: '0 0 68 68',
-      fill: 'none',
-      className: 'ed-completion-emblem',
+  /* ---------- CompletionEmblem (Flat Award SVG badge17.svg) ---------- */
+  function CompletionEmblem() {
+    return h('img', {
+      src: 'assets/flat/badge17.svg',
+      alt: '',
+      className: 'ed-flat-badge17',
       'aria-hidden': 'true'
-    },
-      h('ellipse', { cx: 34, cy: 34, rx: 28, ry: 11, transform: 'rotate(-24 34 34)', stroke: tone, strokeWidth: 1.6, opacity: 0.5 }),
-      h('ellipse', { cx: 34, cy: 34, rx: 28, ry: 11, transform: 'rotate(26 34 34)', stroke: tone, strokeWidth: 1.6, opacity: 0.35 }),
-      h('circle', { cx: 34, cy: 34, r: 14, fill: tone, opacity: 0.14 }),
-      h('circle', { cx: 34, cy: 34, r: 6, fill: tone })
-    );
+    });
   }
 
   global.AIGovL2 = {
@@ -1028,7 +1089,7 @@
     DecisionFlow: DecisionFlow,
     RiskSimulator: RiskSimulator,
     TopicExplorer: TopicExplorer,
-    IntelligenceCoreStage: IntelligenceCoreStage,
+    FlatCoverVisual: FlatCoverVisual,
     CompletionEmblem: CompletionEmblem
   };
 })(window);
