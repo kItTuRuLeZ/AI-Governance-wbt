@@ -78,10 +78,36 @@
     slots.forEach(function (slot, k) { SCREENS[slot] = order[k]; });
   }
 
+  function renderQuizStrip(h, ctx, qId) {
+    var qs = SCREENS.filter(isQuizScreen);
+    var curNum = quizNumber(qId);
+    return h('div', { className: 'ed-quiz-strip', 'aria-label': 'Assessment progress' },
+      h('span', { className: 'ed-quiz-strip-label' }, 'Question ' + curNum + ' of ' + qs.length),
+      h('div', { className: 'ed-quiz-segs' },
+        qs.map(function (s, idx) {
+          var qid = s.id.slice(-3);
+          var isCur = qid === qId;
+          var isAns = Boolean((ctx.answers && ctx.answers[qid] !== undefined) || (ctx.kcResponses && ctx.kcResponses[qid] && ctx.kcResponses[qid].submitted));
+          return h('span', {
+            key: qid,
+            className: 'ed-quiz-seg' + (isCur ? ' is-current' : '') + (isAns ? ' is-answered' : ''),
+            title: 'Question ' + (idx + 1) + (isAns ? ' (answered)' : '')
+          });
+        })
+      )
+    );
+  }
+
   function renderKC(G, h, ctx, cfg) {
     var opts = cfg.isFinal ? quizOptions(cfg.id, cfg.options) : cfg.options;
     var response = (ctx.kcResponses || {})[cfg.id];
-    var eyebrow = cfg.isFinal ? ('Question ' + quizNumber(cfg.id) + ' of 8') : cfg.kcEyebrow;
+    var totalQuiz = SCREENS.filter(isQuizScreen).length;
+    var curQuizNum = cfg.isFinal ? quizNumber(cfg.id) : 0;
+    var isLastQuiz = cfg.isFinal && curQuizNum === totalQuiz;
+    var eyebrow = cfg.isFinal ? 'Single choice' : cfg.kcEyebrow;
+    var lead = cfg.isFinal
+      ? (isLastQuiz ? 'Submit your final answer to view your completion card.' : 'Select the best answer to continue.')
+      : cfg.screenLead;
     return h('div', {
       key: cfg.id,
       className: cfg.isFinal ? 'ag-assessment-question' : undefined,
@@ -103,27 +129,9 @@
       h(G.ScreenHeader, {
         eyebrow: cfg.screenEyebrow,
         title: cfg.screenTitle,
-        lead: cfg.screenLead
+        lead: lead
       }),
-      cfg.isFinal && (function () {
-        var qs = SCREENS.filter(isQuizScreen);
-        var curNum = quizNumber(cfg.id);
-        return h('div', { className: 'ed-quiz-strip', 'aria-label': 'Assessment progress' },
-          h('span', { className: 'ed-quiz-strip-label' }, 'Question ' + curNum + ' of ' + qs.length),
-          h('div', { className: 'ed-quiz-segs' },
-            qs.map(function (s, idx) {
-              var qid = s.id.slice(-3);
-              var isCur = qid === cfg.id;
-              var isAns = Boolean((ctx.answers && ctx.answers[qid] !== undefined) || (ctx.kcResponses && ctx.kcResponses[qid] && ctx.kcResponses[qid].submitted));
-              return h('span', {
-                key: qid,
-                className: 'ed-quiz-seg' + (isCur ? ' is-current' : '') + (isAns ? ' is-answered' : ''),
-                title: 'Question ' + (idx + 1) + (isAns ? ' (answered)' : '')
-              });
-            })
-          )
-        );
-      })(),
+      cfg.isFinal && renderQuizStrip(h, ctx, cfg.id),
       cfg.scenario
         ? h('div', { className: 'ed-kc-layout' },
           cfg.scenario,
@@ -303,53 +311,65 @@
       topicId: 't1',
       type: 'cover',
       render: function (G, h, ctx) {
-        return h('div', { className: 'ed-cover-wrap' },
-          h('section', { className: 'ed-hero-card', 'aria-label': 'Course introduction' },
-            h('div', { className: 'ed-hero-body' },
-              h('div', { className: 'ed-hero-brand-row' },
-                h(ctx.L2.AptaraLogo, { large: true }),
-                h('span', { className: 'ed-kicker' }, 'Aptara eLearning · "Using AI the Aptara Way"')
+        var coreApi = null;
+        function handleStartHover(active) {
+          if (coreApi) coreApi.setAlign(active);
+        }
+        function handleStartClick() {
+          if (coreApi) coreApi.pulse();
+          ctx.goNext();
+        }
+        return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight' },
+          h('div', { className: 'ed-midnight-top' },
+            h('img', { src: 'assets/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
+            h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
+            h('span', { className: 'ed-midnight-tag' }, 'Using AI the Aptara Way')
+          ),
+          h('section', { className: 'ed-launch-grid', 'aria-label': 'Course introduction' },
+            h('div', { className: 'ed-launch-copy' },
+              h('span', { className: 'ed-launch-kicker' }, 'Aptara eLearning / Interactive Course'),
+              h('h1', { className: 'ed-launch-title' },
+                h('span', { className: 'ed-launch-title-accent' }, 'AI Governance'),
+                h('br', null),
+                'Training'
               ),
-              h('h1', { className: 'ed-hero-title' }, 'AI Governance Training'),
-              h('p', { className: 'ed-hero-subtitle' },
+              h('p', { className: 'ed-launch-subtitle' },
                 'How to apply the AI Governance Policy and the AI Risk Tiering Tool in your everyday work.'
               ),
-              h('div', { className: 'ed-hero-meta' },
-                h('span', { className: 'ed-meta-item' }, h(G.Icon, { name: 'clock', size: 16 }), '25 min + 5 min quiz'),
-                h('span', { className: 'ed-meta-item' }, h(G.Icon, { name: 'book', size: 16 }), '10 lessons'),
-                h('span', { className: 'ed-meta-item' }, h(G.Icon, { name: 'award', size: 16 }), 'Pass mark: 7 of 8')
+              h('div', { className: 'ed-launch-meta' },
+                h('span', { className: 'ed-launch-plain-item' }, h(G.Icon, { name: 'award', size: 15 }), '25 min + 5 min quiz'),
+                h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
+                h('span', { className: 'ed-launch-plain-item' }, '10 lessons'),
+                h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
+                h('span', { className: 'ed-launch-plain-item' }, 'Pass mark 7 of 8')
               ),
-              h('div', { className: 'ed-hero-cta' },
-                h(G.Button, { variant: 'primary', iconAfter: 'chevronRight', onClick: ctx.goNext }, 'Start course')
-              )
-            ),
-            h('div', { className: 'ed-hero-visual', 'aria-hidden': 'true' },
-              h('img', {
-                src: 'assets/hero-governance.jpg',
-                alt: '',
-                className: 'ed-hero-img'
-              }),
-              h('div', { className: 'ed-hero-visual-overlay' },
-                h('div', { className: 'ed-hero-visual-kicker' }, 'Enterprise AI Governance'),
-                h('div', { className: 'ed-hero-visual-caption' },
-                  'One framework for classifying use cases, protecting client IP, and verifying human review.'
+              h('div', { className: 'ed-launch-cta' },
+                h('button', {
+                  type: 'button',
+                  className: 'ed-launch-start',
+                  onMouseEnter: function () { handleStartHover(true); },
+                  onMouseLeave: function () { handleStartHover(false); },
+                  onFocus: function () { handleStartHover(true); },
+                  onBlur: function () { handleStartHover(false); },
+                  onClick: handleStartClick
+                },
+                  'Start course',
+                  h(G.Icon, { name: 'chevronRight', size: 18 })
                 )
               )
-            )
+            ),
+            h(ctx.L2.IntelligenceCoreStage, {
+              onCoreApi: function (api) { coreApi = api; }
+            })
           ),
-          h('section', { className: 'ed-essentials-strip', 'aria-label': 'Course essentials' },
+          h('section', { className: 'ed-essentials-strip ed-essentials-strip--quiet', 'aria-label': 'Course essentials' },
             h('div', { className: 'ed-ess-cell' },
               h('span', { className: 'ed-ess-label' }, 'Audience'),
               h('span', { className: 'ed-ess-val' }, 'Staff, contractors and freelancers')
             ),
             h('div', { className: 'ed-ess-cell' },
               h('span', { className: 'ed-ess-label' }, 'Risk zones'),
-              h('span', { className: 'ed-ess-val ed-zone-dots' },
-                h('span', { className: 'ed-dot ed-dot--green', 'aria-hidden': 'true' }),
-                h('span', { className: 'ed-dot ed-dot--amber', 'aria-hidden': 'true' }),
-                h('span', { className: 'ed-dot ed-dot--red', 'aria-hidden': 'true' }),
-                'Green · Amber · Red'
-              )
+              h('span', { className: 'ed-ess-val' }, 'Green · Amber · Red')
             ),
             h('div', { className: 'ed-ess-cell' },
               h('span', { className: 'ed-ess-label' }, 'Approved platform'),
@@ -382,6 +402,8 @@
               slotId: 'wistia-video-1',
               videoId: '27btnu391w',
               embedUrl: 'https://fast.wistia.net/embed/iframe/27btnu391w',
+              posterUrl: 'assets/hero-governance.jpg',
+              duration: '0:47',
               onComplete: ctx.markVideoComplete,
               externalUrl: 'https://aptaracorp.wistia.com/s/9ld93l230k1dkfg',
               title: 'Introduction: Why AI Governance Matters',
@@ -410,14 +432,14 @@
               h('h2', { className: 'ag-h3', style: { margin: 0 } }, 'By the end of this course, you will be able to:'),
               h('ul', { className: 'ag-objectives-list' },
                 [
-                  'Sort any AI use into a zone',
-                  'Choose approved tools',
-                  'Protect client and learner data',
-                  'Review, disclose and report correctly'
+                  { icon: 'sliders', text: 'Sort any AI use into a zone' },
+                  { icon: 'check', text: 'Choose approved tools' },
+                  { icon: 'shield', text: 'Protect client and learner data' },
+                  { icon: 'flag', text: 'Review, disclose and report correctly' }
                 ].map(function (obj, idx) {
                   return h('li', { key: idx, className: 'ag-objectives-item' },
-                    h('span', { className: 'ag-objectives-num' }, String(idx + 1)),
-                    h('span', null, obj)
+                    h('span', { className: 'ag-objectives-num' }, h(G.Icon, { name: obj.icon, size: 14 })),
+                    h('span', null, obj.text)
                   );
                 })
               )
@@ -443,7 +465,7 @@
             lead: 'The policy helps teams use AI to work faster and better while protecting client IP, learner data, content accuracy and Aptara\'s reputation.'
           }),
           h('div', { className: 'ag-split' },
-            h('section', { className: 'ag-ref-panel', 'aria-label': 'Policy scope and overlap' },
+            h('section', { className: 'ag-ref-panel ag-ref-panel--navy', 'aria-label': 'Policy scope and overlap' },
               h('div', { className: 'ag-ref-section' },
                 h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'user', size: 16 }), 'Who it covers'),
                 h('p', { className: 'ag-ref-text' },
@@ -537,7 +559,7 @@
                 label: 'Three Zones (G1)',
                 body: h('div', { className: 'ag-zone-grid', 'aria-label': 'G1: The three zones' },
                   h('article', { className: 'ag-zone-card ag-zone-card--green' },
-                    h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'Green · Low risk'),
+                    h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, h(G.Icon, { name: 'check', size: 13 }), 'Green · Low risk'),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Internal or non-confidential work, no client or learner data, with human review.'),
                     h('ul', { className: 'ag-zone-list' },
                       h('li', null, h('strong', null, 'Examples: '), 'Brainstorming, internal research, internal emails, grammar corrections, first-draft scripts from non-confidential input.'),
@@ -545,7 +567,7 @@
                     )
                   ),
                   h('article', { className: 'ag-zone-card ag-zone-card--amber' },
-                    h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, 'Amber · Controlled'),
+                    h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, h(G.Icon, { name: 'alert', size: 13 }), 'Amber · Controlled'),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Confidential material from a client cleared for AI; client- or learner-facing final deliverables; material client impact; significant automation.'),
                     h('ul', { className: 'ag-zone-list' },
                       h('li', null, h('strong', null, 'Examples: '), 'AI voice/avatar narration for final courses, quiz generation, processing client SME material.'),
@@ -553,7 +575,7 @@
                     )
                   ),
                   h('article', { className: 'ag-zone-card ag-zone-card--red' },
-                    h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'Red · Not permitted'),
+                    h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, h(G.Icon, { name: 'shield', size: 13 }), 'Red · Not permitted'),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Not permitted. Stop immediately and ask the AI Review Group for an alternative.'),
                     h('ul', { className: 'ag-zone-list' },
                       h('li', null, h('strong', null, 'Examples: '), 'Client confidential data in public AI tools, material from a client not cleared, AI-only pass/fail decisions, personal or free AI accounts.')
@@ -1320,6 +1342,8 @@
               slotId: 'wistia-video-2',
               videoId: '7kn2o48z4d',
               embedUrl: 'https://fast.wistia.net/embed/iframe/7kn2o48z4d',
+              posterUrl: 'assets/intelligence-core.png',
+              duration: '0:52',
               onComplete: ctx.markVideoComplete,
               externalUrl: 'https://aptaracorp.wistia.com/s/8k88r0nlhgx9a9a',
               title: 'Course Summary: Using AI Safely Every Day',
@@ -1378,33 +1402,35 @@
       gateHint: 'Use Start assessment on this page. Continue unlocks after completing the assessment.',
       nextLabel: 'Continue',
       render: function (G, h, ctx) {
-        return h('section', { className: 'ag-done', style: { maxWidth: '880px' }, 'aria-label': 'Assessment overview' },
-          h('span', { className: 'ag-done-icon' },
-            h(G.Icon, { name: 'award', size: 32 })
+        return h('div', { className: 'ag-ass-intro-grid', 'aria-label': 'Assessment overview' },
+          h('section', { className: 'ag-ass-intro-copy' },
+            h('span', { className: 'ag-eyebrow' }, 'Lesson 10 / Assessment overview'),
+            h('h1', { className: 'ag-display' }, 'Ready for the assessment?'),
+            h('p', { style: { margin: 0, fontSize: '16px', lineHeight: '24px', color: 'var(--ink-secondary)', maxWidth: '54ch' } },
+              'Check your understanding of the three risk zones, approved tools, client data handling, human review and 24-hour incident reporting.'
+            ),
+            h('dl', { className: 'ag-ass-stats' },
+              h('div', { className: 'ag-ass-stat' }, h('dd', null, '8'), h('dt', null, 'Questions')),
+              h('div', { className: 'ag-ass-stat' }, h('dd', null, '7 of 8'), h('dt', null, 'Pass · 88%')),
+              h('div', { className: 'ag-ass-stat' }, h('dd', null, '5 min'), h('dt', null, 'Estimated'))
+            ),
+            h('p', { style: { margin: 0, fontSize: '14px', color: 'var(--ink-muted)' } },
+              'Submit each response before moving to the next question. You can retake the assessment if you do not reach the pass mark.'
+            ),
+            h('div', { className: 'ag-done-actions', style: { marginTop: '4px' } },
+              h(G.Button, {
+                variant: 'primary',
+                iconAfter: 'chevronRight',
+                disabled: ctx.assessmentPassed,
+                onClick: ctx.startAssessment
+              }, 'Start assessment'),
+              ctx.openQuickCard && h(G.Button, { variant: 'secondary', iconBefore: 'book', onClick: ctx.openQuickCard }, 'Review Quick Card')
+            )
           ),
-          h('p', { className: 'ag-eyebrow' }, 'Lesson 10 · Final Assessment'),
-          h('h1', { className: 'ag-display' }, 'Ready for the Assessment?'),
-          h('p', { style: { margin: 0, fontSize: '16px', lineHeight: '24px', color: 'var(--ink-muted)', maxWidth: '62ch' } },
-            'Check your understanding of the three risk zones, approved tools, client data handling, human review and 24-hour incident reporting.'
-          ),
-          h('dl', { className: 'ag-done-stats' },
-            h('div', null, h('dt', null, 'Questions'), h('dd', null, '8')),
-            h('div', null, h('dt', null, 'Pass mark'), h('dd', null, '7 of 8 (88%)')),
-            h('div', null, h('dt', null, 'Estimated time'), h('dd', null, '5 min'))
-          ),
-          h('ul', { className: 'ag-zone-list', style: { marginTop: '4px' } },
-            h('li', null, 'Submit each response before moving to the next question. Your results are shown at the end.'),
-            h('li', null, 'You can retake the assessment if you do not reach the pass mark.'),
-            h('li', null, 'Your final score is recorded automatically for course completion.')
-          ),
-          h('div', { className: 'ag-done-actions', style: { marginTop: '8px' } },
-            h(G.Button, {
-              variant: 'primary',
-              iconAfter: 'chevronRight',
-              disabled: ctx.assessmentPassed,
-              onClick: ctx.startAssessment
-            }, 'Start assessment'),
-            ctx.openQuickCard && h(G.Button, { variant: 'secondary', iconBefore: 'book', onClick: ctx.openQuickCard }, 'Review Quick Card')
+          h('aside', { className: 'ag-ass-intro-visual', 'aria-hidden': 'true' },
+            h('img', { src: 'assets/intelligence-core.png', alt: '', className: 'ag-ass-intro-core' }),
+            h('span', { className: 'ed-launch-kicker' }, 'Using AI the Aptara Way'),
+            h('strong', { style: { fontSize: '22px', color: '#FFFFFF' } }, 'Final assessment')
           )
         );
       }
@@ -1509,12 +1535,16 @@
       gate: true,
       gateHint: 'Select all that apply and submit',
       render: function (G, h, ctx) {
+        var isLastQuiz = quizNumber('q05') === SCREENS.filter(isQuizScreen).length;
         return h('div', { className: 'ag-assessment-question' },
           h(G.ScreenHeader, {
             eyebrow: 'Lesson 10 · Assessment',
             title: 'Final Assessment',
-            lead: 'Select all options that apply, then select Submit.'
+            lead: isLastQuiz
+              ? 'Select all options that apply, then submit to view your completion card.'
+              : 'Select all options that apply, then select Submit.'
           }),
+          renderQuizStrip(h, ctx, 'q05'),
           h(ctx.L2.MultiKnowledgeCheck, {
             key: 'q05',
             eyebrow: 'Question ' + quizNumber('q05') + ' of 8 · Multiple response',
@@ -1623,34 +1653,54 @@
           ? 'Your progress and assessment score have been recorded in your LMS.'
           : 'Standalone preview: Progress is saved in this browser. Launch from your LMS to record completion and generate your certificate.';
 
-        return h('section', {
-          className: 'ag-done ' + (passed ? 'ag-done--passed' : 'ag-done--retry'),
-          'aria-label': 'Course completion summary'
-        },
-          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', width: '100%' } },
-            h('span', { className: 'ag-done-icon' },
-              h(G.Icon, { name: passed ? 'award' : 'flag', size: 32 })
+        return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight', 'aria-label': 'Course completion summary' },
+          h('div', { className: 'ed-midnight-top' },
+            h('img', { src: 'assets/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
+            h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
+            h('span', { className: 'ed-midnight-tag' }, 'Using AI the Aptara Way')
+          ),
+          h('section', { className: 'ed-launch-grid' },
+            h('div', { className: 'ed-launch-copy' },
+              h('span', { className: 'ed-launch-kicker' }, passed ? 'Assessment passed' : 'Assessment result'),
+              h('h1', { className: 'ed-launch-title' },
+                passed
+                  ? h(React.Fragment, null, 'Course', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'complete.'))
+                  : h(React.Fragment, null, 'Not passed', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'yet.'))
+              ),
+              h('p', { style: { margin: 0, fontSize: '18px', fontWeight: 700, color: '#FFFFFF' } }, 'AI Governance Training'),
+              h('p', { className: 'ed-launch-subtitle' }, statusMsg),
+              h('div', { className: 'ed-launch-meta' },
+                h('span', { className: 'ed-launch-plain-item' }, h(G.Icon, { name: passed ? 'award' : 'alert', size: 15 }), finalScore + '%'),
+                h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
+                h('span', { className: 'ed-launch-plain-item' }, 'Pass mark 88% (7 of 8)'),
+                h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
+                h('span', { className: 'ed-launch-plain-item' }, 'Estimated duration: 30 min')
+              ),
+              h('div', { className: 'ed-launch-cta', style: { display: 'flex', flexWrap: 'wrap', gap: '12px' } },
+                !passed && h('button', { type: 'button', className: 'ed-launch-start', onClick: ctx.resetAssessment },
+                  'Retake assessment',
+                  h(G.Icon, { name: 'chevronRight', size: 18 })
+                ),
+                h('button', {
+                  type: 'button',
+                  className: passed ? 'ed-launch-start' : 'ed-launch-secondary',
+                  onClick: ctx.reviewCourse
+                },
+                  'Review the course',
+                  h(G.Icon, { name: 'chevronRight', size: 18 })
+                )
+              )
             ),
-            h('span', { className: 'ag-done-badge ' + (passed ? 'is-passed' : 'is-retry') },
-              h(G.Icon, { name: passed ? 'check' : 'alert', size: 14 }),
-              passed ? 'Passed · ' + finalScore + '%' : 'Retry required'
+            h('div', { className: 'ed-core-stage', 'aria-hidden': 'true' },
+              h('div', { className: 'ed-core-pool' }),
+              h('img', { src: 'assets/intelligence-core.png', alt: '', className: 'ed-core-poster-img is-paused' })
             )
           ),
-          h('p', { className: 'ag-eyebrow' }, passed ? 'Lesson 10 · Course complete' : 'Lesson 10 · Assessment result'),
-          h('h1', { className: 'ag-display' },
-            passed ? 'You have completed AI Governance Training' : 'Not passed yet (7 of 8 required)'
-          ),
-          h('p', { style: { margin: 0, fontSize: '16px', lineHeight: '24px', color: 'var(--ink-muted)', maxWidth: '58ch' } },
-            statusMsg
-          ),
-          h('dl', { className: 'ag-done-stats' },
-            h('div', null, h('dt', null, 'Score'), h('dd', null, finalScore + '%')),
-            h('div', null, h('dt', null, 'Pass mark'), h('dd', null, '88% (7/8)')),
-            h('div', null, h('dt', null, 'Estimated duration'), h('dd', null, '30 min'))
-          ),
-          h('div', { className: 'ag-done-actions' },
-            !passed && h(G.Button, { variant: 'primary', onClick: ctx.resetAssessment }, 'Retake assessment'),
-            h(G.Button, { variant: passed ? 'primary' : 'secondary', onClick: ctx.reviewCourse }, 'Review the course')
+          h('section', { className: 'ed-essentials-strip ed-essentials-strip--quiet', 'aria-label': 'Course essentials' },
+            h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Audience'), h('span', { className: 'ed-ess-val' }, 'Staff, contractors and freelancers')),
+            h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Risk zones'), h('span', { className: 'ed-ess-val' }, 'Green · Amber · Red')),
+            h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Approved platform'), h('span', { className: 'ed-ess-val' }, 'Claude Enterprise')),
+            h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Incident reporting'), h('span', { className: 'ed-ess-val' }, 'Within 24 hours'))
           )
         );
       }

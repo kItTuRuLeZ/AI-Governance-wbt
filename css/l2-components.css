@@ -268,6 +268,292 @@
   background: var(--zone-red);
 }
 
+/* --- 3D Intelligence Core Launch Page (s00-cover) ----------------------- */
+.ed-cover-wrap--midnight {
+  gap: var(--space-5);
+}
+
+.ed-launch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.ed-launch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: #F1F5F9;
+}
+
+.ed-launch-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.ed-launch-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #67E8F9;
+}
+
+.ed-launch-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 3.8vw, 52px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.ed-launch-subtitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #C2D1DF;
+  max-width: 48ch;
+}
+
+.ed-launch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ed-launch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(22, 42, 68, 0.72);
+  border: 1px solid rgba(103, 232, 249, 0.22);
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ed-launch-cta {
+  padding-top: 4px;
+}
+
+.ed-launch-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-md);
+  border: 0;
+  background: #22D3EE;
+  color: #061824;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(34, 211, 238, 0.30);
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ed-launch-start:hover {
+  background: #5CE1F5;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(34, 211, 238, 0.40);
+}
+
+.ed-launch-start:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
+}
+
+.ed-launch-note {
+  margin: 0;
+  font-size: 13px;
+  color: #93A8BE;
+}
+
+.ed-core-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(300px, 46vh, 460px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ed-core-pool {
+  position: absolute;
+  bottom: 10px;
+  width: 72%;
+  height: 54px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.26) 0%, rgba(34, 211, 238, 0) 72%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.ed-core-poster {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  height: 100%;
+  transition: opacity 420ms ease;
+}
+
+.ed-core-poster.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ed-core-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.ed-core-canvas.is-ready {
+  opacity: 1;
+}
+
+.ed-core-pause {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(103, 232, 249, 0.28);
+  background: rgba(8, 19, 34, 0.72);
+  color: #C2D1DF;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ed-core-pause:hover,
+.ed-core-pause:focus-visible {
+  border-color: #22D3EE;
+  color: #FFFFFF;
+  outline: none;
+}
+
+.ed-essentials-strip--midnight {
+  background: rgba(15, 31, 51, 0.72);
+  border-color: rgba(103, 232, 249, 0.16);
+}
+
+.ed-essentials-strip--midnight .ed-ess-cell {
+  border-right-color: rgba(103, 232, 249, 0.14);
+}
+
+.ed-essentials-strip--midnight .ed-ess-label {
+  color: #93A8BE;
+}
+
+.ed-essentials-strip--midnight .ed-ess-val {
+  color: #F1F5F9;
+}
+
+@media (max-width: 920px) {
+  .ed-launch-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .ed-core-stage {
+    height: 240px;
+  }
+}
+
+@media (max-height: 700px) {
+  .ed-core-stage {
+    height: 240px;
+  }
+}
+
+/* Video poster & state footer */
+.ag-video-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.22;
+  z-index: 0;
+}
+
+.ag-video-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.ag-video-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.ag-video-status-pill.is-completed {
+  background: var(--zone-green-soft);
+  color: var(--zone-green-ink);
+}
+
+.ag-video-status-pill.is-unavailable {
+  background: var(--zone-amber-soft);
+  color: var(--zone-amber-ink);
+}
+
+.ag-video-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.ag-video-ext {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ag-video-ext:hover {
+  text-decoration: underline;
+}
+
+.ag-video-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .ed-scenario-img {
   display: block;
   width: 100%;
@@ -1593,6 +1879,209 @@
   transition: border-color 240ms ease, background-color 240ms ease, transform 240ms ease;
 }
 
+/* Mockup-aligned Midnight Cover, Navy Panels, Core Image, and Assessment Intro */
+.ed-midnight-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: var(--space-3);
+}
+
+.ed-midnight-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.ed-midnight-tag {
+  font-size: 14px;
+  font-weight: 500;
+  color: #C2D1DF;
+}
+
+.ed-launch-title-accent {
+  color: #2DD4BF;
+}
+
+.ed-launch-plain-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #E2E8F0;
+}
+
+.ed-launch-dot {
+  color: #64748B;
+  margin: 0 4px;
+}
+
+.ed-launch-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ed-core-poster-img {
+  position: relative;
+  z-index: 1;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle at center, #000 56%, transparent 74%);
+  mask-image: radial-gradient(circle at center, #000 56%, transparent 74%);
+  animation: ed-hero-kenburns 14s ease-in-out infinite alternate;
+}
+
+.ed-core-poster-img.is-paused {
+  animation: none;
+}
+
+.ed-core-canvas--overlay {
+  opacity: 0.48 !important;
+  mix-blend-mode: screen;
+}
+
+.ed-essentials-strip--quiet {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  padding: var(--space-4) 0 0;
+}
+
+.ed-essentials-strip--quiet .ed-ess-cell {
+  border-right: 0;
+}
+
+.ed-essentials-strip--quiet .ed-ess-label {
+  color: #93A8BE;
+}
+
+.ed-essentials-strip--quiet .ed-ess-val {
+  color: #F1F5F9;
+}
+
+/* Deep Midnight Navy Left Policy Card (s02-why-who) & Live Simulator Panel (s06) */
+.ag-ref-panel--navy {
+  background: #0B1628;
+  border-color: #1A2E4C;
+  color: #F1F5F9;
+}
+
+.ag-ref-panel--navy .ag-ref-heading {
+  color: #FFFFFF;
+  font-size: 18px;
+}
+
+.ag-ref-panel--navy .ag-ref-text {
+  color: #C2D1DF;
+}
+
+.ag-ref-panel--navy .ag-ref-section + .ag-ref-section {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.ag-sim-verdict {
+  background: #0B1628;
+  border-color: #1A2E4C;
+  color: #F1F5F9;
+}
+
+.ag-sim-verdict p,
+.ag-sim-verdict strong {
+  color: #E2E8F0 !important;
+}
+
+.ag-sim-verdict .ag-sim-trigger {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #CBD5E1;
+}
+
+/* Assessment Intro Split (s15b-assessment-intro) */
+.ag-ass-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.ag-ass-intro-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ag-ass-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.ag-ass-stat {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.ag-ass-stat dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.ag-ass-stat dt {
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.ag-ass-intro-visual {
+  background: #030A17;
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  box-shadow: var(--shadow-lg);
+}
+
+.ag-ass-intro-core {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+@media (max-width: 860px) {
+  .ag-ass-intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Cover / Home Page Animations */
 @keyframes ed-hero-rise {
   from {
@@ -1662,7 +2151,15 @@
 .ed-dot--amber { animation-delay: 350ms; }
 .ed-dot--red { animation-delay: 700ms; }
 
-/* Assessment 8-Step Progress Strip */
+/* Assessment 8-Step Progress Strip & Centered Template */
+.ag-assessment-question {
+  max-width: 780px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 .ed-quiz-strip {
   display: flex;
   align-items: center;

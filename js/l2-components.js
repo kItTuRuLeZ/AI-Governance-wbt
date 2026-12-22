@@ -119,8 +119,8 @@
               h('div', { className: 'ag-flip-top' },
                 h('span', { className: 'ag-eyebrow' }, isFlipped ? (c.backLabel || 'Governance reality') : (c.frontLabel || 'Common assumption')),
                 h('span', { className: 'ag-flip-status' + (isViewed ? ' is-viewed' : '') },
-                  isViewed ? h(G.Icon, { name: 'check', size: 12 }) : null,
-                  isViewed ? 'Reviewed' : 'Interactive'
+                  isViewed ? h(G.Icon, { name: 'book', size: 12 }) : null,
+                  isViewed ? 'Viewed' : 'Interactive'
                 )
               ),
               h('h3', { className: 'ag-flip-title', style: { marginTop: '8px' } }, isFlipped ? c.backTitle : c.frontTitle),
@@ -291,7 +291,7 @@
         ),
         h('span', { className: 'ed-interactive-count' + (allPlaced ? ' is-done' : '') },
           allPlaced && h(G.Icon, { name: 'check', size: 13 }),
-          placedCount + ' of ' + items.length + ' placed'
+          placedCount + ' placed · ' + unplaced.length + ' remaining'
         )
       ),
 
@@ -412,21 +412,28 @@
     );
   }
 
-  /* ---------- VideoPlaceholder (Wistia embed) ---------- */
+  /* ---------- VideoPlaceholder (Wistia embed with states & local poster) ---------- */
   function VideoPlaceholder(p) {
     var videoHostRef = useRef(null);
     var onCompleteRef = useRef(p.onComplete);
     onCompleteRef.current = p.onComplete;
 
+    var stState = useState(p.initialCompleted ? 'completed' : 'loading'), status = stState[0], setStatus = stState[1];
+    var retryState = useState(0), retryCount = retryState[0], setRetryCount = retryState[1];
+
     useEffect(function () {
       if (!p.embedUrl || !p.videoId) return;
 
       var video = null;
-      var completed = false;
+      var completed = Boolean(p.initialCompleted);
       var disposed = false;
+      var ready = false;
+      setStatus(completed ? 'completed' : 'loading');
+
       function complete() {
         if (disposed || completed) return;
         completed = true;
+        setStatus('completed');
         if (onCompleteRef.current) onCompleteRef.current();
       }
       function onNativeEnd(event) {
@@ -438,7 +445,6 @@
       var host = videoHostRef.current;
       if (host) host.addEventListener('ended', onNativeEnd, true);
       function onEnd() {
-        // Reaching the end completes the video, including after seeking.
         complete();
       }
 
@@ -457,41 +463,76 @@
         },
         onReady: function (player) {
           if (disposed) return;
+          ready = true;
           video = player;
+          if (!completed) setStatus('playable');
           video.bind('end', onEnd);
           if (video.state && video.state() === 'ended') onEnd();
         }
       };
       window._wq.push(embedConfig);
 
-      if (!document.querySelector('script[data-wistia-e-v1]')) {
+      var timer = setTimeout(function () {
+        if (!disposed && !ready && !completed) setStatus('unavailable');
+      }, 7500);
+
+      if (!document.querySelector('script[data-wistia-e-v1]') || retryCount > 0) {
+        var existing = document.querySelector('script[data-wistia-e-v1]');
+        if (existing && retryCount > 0) existing.remove();
         var script = document.createElement('script');
         script.src = 'https://fast.wistia.net/assets/external/E-v1.js';
         script.async = true;
         script.setAttribute('data-wistia-e-v1', 'true');
+        script.onerror = function () {
+          if (!disposed && !ready) setStatus('unavailable');
+        };
         document.head.appendChild(script);
       }
 
       return function () {
         disposed = true;
+        clearTimeout(timer);
         if (host) host.removeEventListener('ended', onNativeEnd, true);
         window._wq.push({ revoke: embedConfig });
         if (video && video.unbind) {
           video.unbind('end', onEnd);
         }
       };
-    }, [p.videoId, p.embedUrl]);
+    }, [p.videoId, p.embedUrl, retryCount]);
+
+    var statusLabel = status === 'completed'
+      ? 'Completed'
+      : (status === 'playable' ? 'Ready to play' : (status === 'unavailable' ? 'Player unavailable' : 'Loading video…'));
 
     return h('div', {
       ref: videoHostRef,
-      className: 'ag-video-card',
+      className: 'ag-video-card ag-video-card--' + status,
       'data-wistia-slot': p.slotId || 'wistia-video'
     },
       p.embedUrl
         ? h('div', { className: 'ag-video-embed' },
-          h('div', { className: 'ag-video-loading', 'aria-hidden': 'true' },
-            h(G.Icon, { name: 'play', size: 24 }),
-            h('span', null, p.title || 'Loading course video…')
+          p.posterUrl && h('img', {
+            src: p.posterUrl,
+            alt: '',
+            className: 'ag-video-poster',
+            'aria-hidden': 'true'
+          }),
+          h('div', { className: 'ag-video-loading' },
+            h(G.Icon, { name: status === 'unavailable' ? 'alert' : 'play', size: 22 }),
+            h('span', { style: { fontWeight: 700 } }, p.title || 'Course video'),
+            status === 'unavailable' && h('div', { className: 'ag-video-fallback-actions' },
+              h('button', {
+                type: 'button',
+                className: 'ag-btn ag-btn-secondary',
+                onClick: function () { setRetryCount(function (c) { return c + 1; }); }
+              }, 'Retry player'),
+              p.externalUrl && h('a', {
+                href: p.externalUrl,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                className: 'ag-btn ag-btn-secondary'
+              }, 'Open in Wistia')
+            )
           ),
           h('div', {
             className: 'wistia_embed wistia_async_' + p.videoId + ' videoFoam=true',
@@ -512,7 +553,23 @@
           p.meta && h('span', {
             style: { fontFamily: 'var(--font-mono)', fontSize: '13px', color: 'var(--ink-muted)' }
           }, p.meta)
-        )
+        ),
+      h('div', { className: 'ag-video-meta-bar' },
+        h('span', { className: 'ag-video-status-pill is-' + status },
+          h(G.Icon, { name: status === 'completed' ? 'check' : (status === 'unavailable' ? 'alert' : 'play'), size: 12 }),
+          statusLabel
+        ),
+        p.duration && h('span', { className: 'ag-video-duration' },
+          h(G.Icon, { name: 'clock', size: 12 }),
+          p.duration
+        ),
+        p.externalUrl && h('a', {
+          href: p.externalUrl,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          className: 'ag-video-ext'
+        }, 'Open in Wistia')
+      )
     );
   }
 
@@ -522,7 +579,8 @@
     var selState = useState(p.initialChosen || {}), chosen = selState[0], setChosen = selState[1];
     var subState = useState(Boolean(p.initialSubmitted)), submitted = subState[0], setSubmitted = subState[1];
 
-    var anyChosen = Object.keys(chosen).some(function (k) { return chosen[k]; });
+    var selectedCount = Object.keys(chosen).filter(function (k) { return chosen[k]; }).length;
+    var anyChosen = selectedCount > 0;
     var isCorrect = submitted && options.every(function (o, i) {
       return Boolean(o.correct) === Boolean(chosen[i]);
     });
@@ -549,7 +607,10 @@
       h('fieldset', null,
         h('legend', null,
           h('span', { className: 'ag-eyebrow' }, p.eyebrow || 'Knowledge check'),
-          h('span', { className: 'ag-kc-q' }, p.question)
+          h('span', { className: 'ag-kc-q' }, p.question),
+          h('span', { style: { display: 'inline-block', marginTop: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--ink-secondary)' } },
+            selectedCount + ' selected'
+          )
         ),
         h('div', { className: 'ag-kc-options' },
           options.map(function (o, i) {
@@ -734,9 +795,12 @@
       reason = 'Internal or non-confidential work on an approved tool with human review and no client, learner or likeness triggers.';
       action = 'Confirm with the Business Owner, check that the tool is approved, inform your team lead and register it in the AI Inventory.';
     } else if (answeredCount > 0) {
-      triggeredBy = answeredCount + ' of 5 questions answered';
+      var remainingQs = ['toolOk', 'redData', 'noReview', 'likeness', 'clientWork']
+        .map(function (k, idx) { return state[k] === null ? ('Q' + (idx + 1)) : null; })
+        .filter(Boolean);
+      triggeredBy = answeredCount + ' of 5 answered · Remaining: ' + remainingQs.join(', ');
       reason = 'No Red trigger detected so far, but all 5 questions must be answered before a Green or Amber verdict can be confirmed.';
-      action = 'Complete the remaining questions to confirm whether the use case is Green or Amber.';
+      action = 'Complete ' + remainingQs.join(', ') + ' to confirm whether the use case is Green or Amber.';
     }
 
     var rows = [
@@ -878,6 +942,81 @@
     );
   }
 
+  /* ---------- IntelligenceCoreStage (3D WebGL Cover Visual + Static Poster Fallback) ---------- */
+  function IntelligenceCoreStage(p) {
+    var canvasRef = useRef(null);
+    var coreRef = useRef(null);
+    var rState = useState(false), ready = rState[0], setReady = rState[1];
+    var pState = useState(false), paused = pState[0], setPaused = pState[1];
+    var fState = useState(false), fallbackOnly = fState[0], setFallbackOnly = fState[1];
+
+    useEffect(function () {
+      var canvas = canvasRef.current;
+      if (!canvas || !global.AIGovCore3D) {
+        setFallbackOnly(true);
+        return;
+      }
+      var instance = global.AIGovCore3D.create(canvas, {
+        onReady: function () { setReady(true); }
+      });
+      if (!instance) {
+        setFallbackOnly(true);
+        return;
+      }
+      coreRef.current = instance;
+      if (p.onCoreApi) p.onCoreApi(instance);
+      return function () {
+        if (p.onCoreApi) p.onCoreApi(null);
+        instance.dispose();
+        coreRef.current = null;
+      };
+    }, []);
+
+    function togglePause() {
+      var next = !paused;
+      setPaused(next);
+      if (coreRef.current) coreRef.current.setPaused(next);
+    }
+
+    return h('div', { className: 'ed-core-stage', 'aria-hidden': 'true' },
+      h('div', { className: 'ed-core-pool' }),
+      h('img', {
+        src: 'assets/intelligence-core.png',
+        alt: '',
+        className: 'ed-core-poster-img' + (paused ? ' is-paused' : '')
+      }),
+      !fallbackOnly && h('canvas', {
+        ref: canvasRef,
+        className: 'ed-core-canvas ed-core-canvas--overlay' + (ready ? ' is-ready' : '')
+      }),
+      !fallbackOnly && h('button', {
+        type: 'button',
+        className: 'ed-core-pause',
+        'aria-hidden': 'false',
+        'aria-label': paused ? 'Resume 3D animation' : 'Pause 3D animation',
+        onClick: togglePause
+      }, paused ? 'Resume motion' : 'Pause motion')
+    );
+  }
+
+  /* ---------- CompletionEmblem (Static orbital rings echoing the launch core) ---------- */
+  function CompletionEmblem(p) {
+    var tone = p.passed ? '#16855B' : '#B7791F';
+    return h('svg', {
+      width: 68,
+      height: 68,
+      viewBox: '0 0 68 68',
+      fill: 'none',
+      className: 'ed-completion-emblem',
+      'aria-hidden': 'true'
+    },
+      h('ellipse', { cx: 34, cy: 34, rx: 28, ry: 11, transform: 'rotate(-24 34 34)', stroke: tone, strokeWidth: 1.6, opacity: 0.5 }),
+      h('ellipse', { cx: 34, cy: 34, rx: 28, ry: 11, transform: 'rotate(26 34 34)', stroke: tone, strokeWidth: 1.6, opacity: 0.35 }),
+      h('circle', { cx: 34, cy: 34, r: 14, fill: tone, opacity: 0.14 }),
+      h('circle', { cx: 34, cy: 34, r: 6, fill: tone })
+    );
+  }
+
   global.AIGovL2 = {
     Tabs: Tabs,
     FlipCards: FlipCards,
@@ -888,6 +1027,8 @@
     AptaraLogo: AptaraLogo,
     DecisionFlow: DecisionFlow,
     RiskSimulator: RiskSimulator,
-    TopicExplorer: TopicExplorer
+    TopicExplorer: TopicExplorer,
+    IntelligenceCoreStage: IntelligenceCoreStage,
+    CompletionEmblem: CompletionEmblem
   };
 })(window);
