@@ -36,27 +36,33 @@
       }
     }
 
+    var activeItem = items[active] || {};
+    var rightSlot = typeof p.renderRight === 'function' ? p.renderRight(active, activeItem) : activeItem.rightSlot;
+
     return h('div', { className: 'ag-tabs' },
-      h('div', { className: 'ag-tablist', role: 'tablist', 'aria-label': p.label || 'Topics' },
-        items.map(function (item, idx) {
-          var selected = idx === active;
-          var isVis = !!visited[idx];
-          return h('button', {
-            key: idx,
-            type: 'button',
-            role: 'tab',
-            id: 'tab-' + idx,
-            className: 'ag-tab',
-            'aria-selected': selected,
-            'aria-controls': 'tabpanel-' + idx,
-            tabIndex: selected ? 0 : -1,
-            onClick: function () { activate(idx); },
-            onKeyDown: function (e) { onKeyDown(e, idx); }
-          },
-            isVis && h(G.Icon, { name: 'check', size: 14 }),
-            item.label
-          );
-        })
+      h('div', { className: 'ag-tabs-bar' },
+        h('div', { className: 'ag-tablist', role: 'tablist', 'aria-label': p.label || 'Topics' },
+          items.map(function (item, idx) {
+            var selected = idx === active;
+            var isVis = !!visited[idx];
+            return h('button', {
+              key: idx,
+              type: 'button',
+              role: 'tab',
+              id: 'tab-' + idx,
+              className: 'ag-tab',
+              'aria-selected': selected,
+              'aria-controls': 'tabpanel-' + idx,
+              tabIndex: selected ? 0 : -1,
+              onClick: function () { activate(idx); },
+              onKeyDown: function (e) { onKeyDown(e, idx); }
+            },
+              isVis && h(G.Icon, { name: 'check', size: 14 }),
+              item.label
+            );
+          })
+        ),
+        rightSlot && h('div', { className: 'ag-tabs-right' }, rightSlot)
       ),
       items.map(function (item, idx) {
         return h('div', {
@@ -117,6 +123,7 @@
           },
             h('div', null,
               h('div', { className: 'ag-flip-top' },
+                c.art && h('img', { src: c.art, alt: '', className: 'ag-flip-art', 'aria-hidden': 'true' }),
                 h('span', { className: 'ag-eyebrow' }, isFlipped ? (c.backLabel || 'Governance reality') : (c.frontLabel || 'Common assumption')),
                 h('span', { className: 'ag-flip-status' + (isViewed ? ' is-viewed' : '') },
                   isViewed ? h(G.Icon, { name: 'book', size: 12 }) : null,
@@ -175,8 +182,8 @@
             st.art
               ? h('img', { src: st.art, alt: '', className: 'ag-step-art', 'aria-hidden': 'true' })
               : h('span', { className: 'ag-step-circle' },
-                  h(G.Icon, { name: st.icon || 'check', size: 26 })
-                ),
+                h(G.Icon, { name: st.icon || 'check', size: 26 })
+              ),
             h('span', { className: 'ag-step-label-row' },
               hasArt && h('span', { className: 'ag-step-badge' },
                 (isVis && !isCur) ? h(G.Icon, { name: 'check', size: 12 }) : String(idx + 1)
@@ -217,24 +224,50 @@
     var attemptState = useState(p.initialAttempts || 0), attempts = attemptState[0], setAttempts = attemptState[1];
     var touchDragRef = useRef(null);
     var suppressClickRef = useRef(0);
+    var bankRef = useRef(null);
+    var liveState = useState(''), liveMsg = liveState[0], setLiveMsg = liveState[1];
 
     var unplaced = items.filter(function (it) { return !placements[it.id]; });
     var allPlaced = unplaced.length === 0 && items.length > 0;
+    var selectedItemObj = items.filter(function (it) { return it.id === selectedId; })[0];
+
+    useEffect(function () {
+      function onEsc(e) {
+        if (e.key === 'Escape' && selectedId) {
+          setSelectedId(null);
+          setLiveMsg('Selection cancelled.');
+        }
+      }
+      window.addEventListener('keydown', onEsc);
+      return function () { window.removeEventListener('keydown', onEsc); };
+    }, [selectedId]);
 
     function assign(itemId, zoneId) {
       if (!itemId || submitted) return;
-      if (!items.some(function (item) { return item.id === itemId; })) return;
+      var itemObj = items.filter(function (item) { return item.id === itemId; })[0];
+      if (!itemObj) return;
       setSubmitted(false);
+      var nextPlacements;
       setPlacements(function (prev) {
-        var next = Object.assign({}, prev);
+        nextPlacements = Object.assign({}, prev);
         if (zoneId) {
-          next[itemId] = zoneId;
+          nextPlacements[itemId] = zoneId;
         } else {
-          delete next[itemId];
+          delete nextPlacements[itemId];
         }
-        return next;
+        return nextPlacements;
       });
       setSelectedId(null);
+      var nextPlaced = Object.keys(nextPlacements || {}).length;
+      if (zoneId) {
+        var zObj = zones.filter(function (z) { return z.id === zoneId; })[0];
+        setLiveMsg(itemObj.label + ' placed in ' + (zObj ? zObj.title : zoneId) + '. ' + nextPlaced + ' of ' + items.length + ' placed.');
+      } else {
+        setLiveMsg(itemObj.label + ' returned to unassigned items. ' + nextPlaced + ' of ' + items.length + ' placed.');
+      }
+      setTimeout(function () {
+        if (bankRef.current && bankRef.current.focus) bankRef.current.focus();
+      }, 20);
     }
 
     function pointerDown(e, itemId) {
@@ -296,23 +329,25 @@
     var finished = submitted && (allCorrect || attempts >= 2);
     var placedCount = items.length - unplaced.length;
 
+    var attemptNum = finished ? attempts : Math.min(2, attempts + 1);
     return h('div', { className: 'ag-dnd' },
-      h('div', null,
-        h('span', { className: 'ag-eyebrow' }, p.eyebrow || 'Categorise'),
-        h('p', { style: { margin: '6px 0 0', fontWeight: 600 } }, p.prompt || 'Drag each item into the matching category, or select an item and then select a category.')
-      ),
+      h('div', { className: 'sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' }, liveMsg),
       h('div', { className: 'ed-interactive-bar' },
         h('span', { className: 'ed-interactive-cue' },
           h(G.Icon, { name: 'sliders', size: 14 }),
-          'Drag items or click an item then a zone'
+          selectedItemObj
+            ? h('strong', null, 'Selected: ' + selectedItemObj.label + ' — choose a zone or press Escape')
+            : (p.prompt || 'Drag items or select an item then choose a zone. You have 2 attempts.')
         ),
         h('span', { className: 'ed-interactive-count' + (allPlaced ? ' is-done' : '') },
           allPlaced && h(G.Icon, { name: 'check', size: 13 }),
-          placedCount + ' placed · ' + unplaced.length + ' remaining'
+          placedCount + ' / ' + items.length + ' placed · Attempt ' + attemptNum + ' of 2'
         )
       ),
 
       h('div', {
+        ref: bankRef,
+        tabIndex: -1,
         className: 'ag-dnd-bank',
         'data-drop-bank': 'true',
         'aria-label': selectedId ? 'Return selected item to unassigned items' : 'Unassigned items',
@@ -364,13 +399,7 @@
               assign(id, z.id);
             }
           },
-            h('button', {
-              type: 'button',
-              className: 'ag-dnd-zone-btn',
-              disabled: submitted || !selectedId,
-              'aria-label': selectedId ? 'Place selected item in ' + z.title : z.title + ' drop zone',
-              onClick: function () { if (selectedId) assign(z.id ? selectedId : null, z.id); }
-            },
+            h('div', { className: 'ag-dnd-zone-head' },
               z.art && h('img', { src: z.art, alt: '', className: 'ag-dnd-zone-art', 'aria-hidden': 'true' }),
               h('span', { className: 'ag-dnd-zone-titles' },
                 h('span', { className: 'ag-dnd-zone-name' }, z.title),
@@ -378,33 +407,45 @@
               ),
               h('span', { className: 'ag-dnd-count' }, String(zoneItems.length))
             ),
+            !submitted && h('button', {
+              type: 'button',
+              className: 'ag-dnd-drop-target' + (selectedId ? ' is-ready' : ''),
+              disabled: !selectedId,
+              'aria-label': selectedId ? 'Place ' + (selectedItemObj ? selectedItemObj.label : 'selected item') + ' in ' + z.title : 'Drop here for ' + z.title,
+              onClick: function () { if (selectedId) assign(selectedId, z.id); }
+            }, selectedId ? 'Place in ' + z.title : 'Drop here'),
             h('div', { className: 'ag-dnd-placed' },
               zoneItems.map(function (it) {
-                return h('button', {
-                  key: it.id,
-                  type: 'button',
-                  draggable: !submitted,
-                  disabled: submitted,
-                  className: 'ag-dnd-chip' + (selectedId === it.id ? ' is-selected' : ''),
-                  'aria-pressed': selectedId === it.id,
-                  title: 'Drag to another zone, or select this item and then a zone. Press Delete to return to the bank.',
-                  onDragStart: function (e) {
-                    e.dataTransfer.setData('text/plain', it.id);
-                    setSelectedId(it.id);
-                  },
-                  onPointerDown: function (e) { pointerDown(e, it.id); },
-                  onPointerMove: pointerMove,
-                  onPointerUp: pointerUp,
-                  onPointerCancel: function () { touchDragRef.current = null; setOverZone(null); },
-                  onKeyDown: function (e) {
-                    if (e.key === 'Delete' || e.key === 'Backspace') {
-                      e.preventDefault();
-                      assign(it.id, null);
-                    }
-                  },
-                  onClick: function (e) { selectItem(e, it.id); }
-                },
-                  h('span', { style: { flex: 1 } }, it.label)
+                return h('div', { key: it.id, className: 'ag-dnd-placed-row' },
+                  h('button', {
+                    type: 'button',
+                    draggable: !submitted,
+                    disabled: submitted,
+                    className: 'ag-dnd-chip ag-dnd-chip--placed' + (selectedId === it.id ? ' is-selected' : ''),
+                    'aria-pressed': selectedId === it.id,
+                    title: 'Select to move, or press Delete to remove',
+                    onDragStart: function (e) {
+                      e.dataTransfer.setData('text/plain', it.id);
+                      setSelectedId(it.id);
+                    },
+                    onPointerDown: function (e) { pointerDown(e, it.id); },
+                    onPointerMove: pointerMove,
+                    onPointerUp: pointerUp,
+                    onPointerCancel: function () { touchDragRef.current = null; setOverZone(null); },
+                    onKeyDown: function (e) {
+                      if (e.key === 'Delete' || e.key === 'Backspace') {
+                        e.preventDefault();
+                        assign(it.id, null);
+                      }
+                    },
+                    onClick: function (e) { selectItem(e, it.id); }
+                  }, it.label),
+                  !submitted && h('button', {
+                    type: 'button',
+                    className: 'ag-dnd-remove-btn',
+                    'aria-label': 'Remove ' + it.label + ' from ' + z.title,
+                    onClick: function () { assign(it.id, null); }
+                  }, h(G.Icon, { name: 'x', size: 14 }))
                 );
               })
             )
@@ -880,8 +921,25 @@
     var ringCirc = 2 * Math.PI * ringR;
     var ringOffset = ringCirc * (1 - answeredCount / 5);
 
+    useEffect(function () {
+      function onSimAction(e) {
+        if (!e || !e.detail) return;
+        if (e.detail === 'reset') {
+          setState(emptyState);
+          setTouched({});
+          setStepIdx(0);
+        } else if (e.detail === 'example') {
+          setState({ toolOk: 'yes', redData: 'no', noReview: 'no', likeness: 'no', clientWork: 'yes' });
+          setTouched({ toolOk: true, redData: true, noReview: true, likeness: true, clientWork: true });
+          if (p.onComplete) p.onComplete();
+        }
+      }
+      window.addEventListener('aigov-sim-action', onSimAction);
+      return function () { window.removeEventListener('aigov-sim-action', onSimAction); };
+    }, []);
+
     return h('div', { className: 'ag-sim-wrap' },
-      h('div', { className: 'ag-sim-toolbar' },
+      !p.hideToolbar && h('div', { className: 'ag-sim-toolbar' },
         h('button', {
           type: 'button',
           className: 'ag-sim-tool-btn',

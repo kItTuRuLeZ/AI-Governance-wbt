@@ -60,16 +60,19 @@
   --zone-green: #006B50;
   --zone-green-ink: #005842;
   --zone-green-soft: #DAF7EB;
+  --zone-green-bg: var(--zone-green-soft);
   --zone-green-border: #A8DFCC;
 
   --zone-amber: #925200;
   --zone-amber-ink: #7A4400;
   --zone-amber-soft: #FFF0CB;
+  --zone-amber-bg: var(--zone-amber-soft);
   --zone-amber-border: #F1D597;
 
   --zone-red: #AF2B3E;
   --zone-red-ink: #922031;
   --zone-red-soft: #FFE2E3;
+  --zone-red-bg: var(--zone-red-soft);
   --zone-red-border: #F4BCBF;
 
   /* Answer correctness (distinct from Risk Zones) */

@@ -79,20 +79,20 @@
   }
 
   var QUIZ_TOPICS = {
-    q01: { art: 'assets/flat/9.svg', label: 'Highest-Zone Rule' },
-    q02: { art: 'assets/flat/10.svg', label: 'Approved Tools' },
-    q03: { art: 'assets/flat/11.svg', label: 'Client Clearance' },
-    q04: { art: 'assets/flat/12.svg', label: 'Personal Data & PII' },
-    q05: { art: 'assets/flat/13.svg', label: 'Human Review' },
-    q06: { art: 'assets/flat/14.svg', label: 'Voice & Likeness' },
-    q07: { art: 'assets/flat/15.svg', label: 'Zero-Exception Rules' },
-    q08: { art: 'assets/flat/16.svg', label: '24-Hour Reporting' }
+    q01: { art: 'assets/flat/9.svg', label: 'Risk classification' },
+    q02: { art: 'assets/flat/10.svg', label: 'Meeting summary' },
+    q03: { art: 'assets/flat/11.svg', label: 'Use of AI tools' },
+    q04: { art: 'assets/flat/12.svg', label: 'Client material' },
+    q05: { art: 'assets/flat/13.svg', label: 'Data classification' },
+    q06: { art: 'assets/flat/14.svg', label: 'Voice and likeness' },
+    q07: { art: 'assets/flat/15.svg', label: 'Compliance content' },
+    q08: { art: 'assets/flat/16.svg', label: 'Project workflow' }
   };
 
   function renderQuizRail(h, ctx, qId) {
     var qs = SCREENS.filter(isQuizScreen);
     var curNum = quizNumber(qId);
-    var topic = QUIZ_TOPICS[qId] || QUIZ_TOPICS.q01;
+    var topic = QUIZ_TOPICS[qId] || { art: null, label: 'Assessment' };
     var answeredCount = qs.filter(function (s) {
       var qid = s.id.slice(-3);
       return Boolean((ctx.answers && ctx.answers[qid] !== undefined) || (ctx.kcResponses && ctx.kcResponses[qid] && ctx.kcResponses[qid].submitted));
@@ -102,7 +102,7 @@
         h('span', { className: 'ed-quiz-rail-kicker' }, 'Question ' + curNum + ' of ' + qs.length),
         h('strong', { className: 'ed-quiz-rail-topic' }, topic.label)
       ),
-      h('div', { className: 'ed-quiz-rail-art-wrap' },
+      topic.art && h('div', { className: 'ed-quiz-rail-art-wrap' },
         h('img', { src: topic.art, alt: '', className: 'ed-quiz-rail-art', 'aria-hidden': 'true' })
       ),
       h('div', { className: 'ed-quiz-rail-segs' },
@@ -174,51 +174,51 @@
           )
         )
         : cfg.scenario
-        ? h('div', { className: 'ed-kc-layout' },
-          cfg.scenario,
-          h('div', { className: 'ed-kc-main' },
-            h(G.KnowledgeCheck, {
-              key: cfg.id,
-              id: cfg.id,
-              eyebrow: eyebrow,
-              question: cfg.question,
-              options: opts,
-              initialChoice: response && response.choice,
-              initialSubmitted: Boolean(response && response.feedbackShown),
-              maxAttempts: 2,
-              initialAttempts: response && response.attempts,
-              // Feedback visibility is separate from terminal completion on attempt 1.
-              onSubmitResult: function (choice, done, attempts) {
-                ctx.updateKCResponse(cfg.id, { choice: choice, submitted: done, attempts: attempts, feedbackShown: true });
-                if (done) ctx.markComplete();
-              },
-              onRetry: function (choice, attempts) {
-                ctx.updateKCResponse(cfg.id, { choice: choice, submitted: false, attempts: attempts, feedbackShown: false });
-              },
-              hideAnswerFeedback: false
-            })
+          ? h('div', { className: 'ed-kc-layout' },
+            cfg.scenario,
+            h('div', { className: 'ed-kc-main' },
+              h(G.KnowledgeCheck, {
+                key: cfg.id,
+                id: cfg.id,
+                eyebrow: eyebrow,
+                question: cfg.question,
+                options: opts,
+                initialChoice: response && response.choice,
+                initialSubmitted: Boolean(response && response.feedbackShown),
+                maxAttempts: 2,
+                initialAttempts: response && response.attempts,
+                // Feedback visibility is separate from terminal completion on attempt 1.
+                onSubmitResult: function (choice, done, attempts) {
+                  ctx.updateKCResponse(cfg.id, { choice: choice, submitted: done, attempts: attempts, feedbackShown: true });
+                  if (done) ctx.markComplete();
+                },
+                onRetry: function (choice, attempts) {
+                  ctx.updateKCResponse(cfg.id, { choice: choice, submitted: false, attempts: attempts, feedbackShown: false });
+                },
+                hideAnswerFeedback: false
+              })
+            )
           )
-        )
-        : h(G.KnowledgeCheck, {
-          key: cfg.id,
-          id: cfg.id,
-          eyebrow: eyebrow,
-          question: cfg.question,
-          options: opts,
-          initialChoice: response && response.choice,
-          initialSubmitted: Boolean(response && response.feedbackShown),
-          maxAttempts: 2,
-          initialAttempts: response && response.attempts,
-          // Feedback visibility is separate from terminal completion on attempt 1.
-          onSubmitResult: function (choice, done, attempts) {
-            ctx.updateKCResponse(cfg.id, { choice: choice, submitted: done, attempts: attempts, feedbackShown: true });
-            if (done) ctx.markComplete();
-          },
-          onRetry: function (choice, attempts) {
-            ctx.updateKCResponse(cfg.id, { choice: choice, submitted: false, attempts: attempts, feedbackShown: false });
-          },
-          hideAnswerFeedback: false
-        })
+          : h(G.KnowledgeCheck, {
+            key: cfg.id,
+            id: cfg.id,
+            eyebrow: eyebrow,
+            question: cfg.question,
+            options: opts,
+            initialChoice: response && response.choice,
+            initialSubmitted: Boolean(response && response.feedbackShown),
+            maxAttempts: 2,
+            initialAttempts: response && response.attempts,
+            // Feedback visibility is separate from terminal completion on attempt 1.
+            onSubmitResult: function (choice, done, attempts) {
+              ctx.updateKCResponse(cfg.id, { choice: choice, submitted: done, attempts: attempts, feedbackShown: true });
+              if (done) ctx.markComplete();
+            },
+            onRetry: function (choice, attempts) {
+              ctx.updateKCResponse(cfg.id, { choice: choice, submitted: false, attempts: attempts, feedbackShown: false });
+            },
+            hideAnswerFeedback: false
+          })
     );
   }
 
@@ -519,6 +519,7 @@
                 onComplete: function () { ctx.markGateRequirement('cards'); },
                 cards: [
                   {
+                    art: 'assets/flat/19.svg',
                     frontLabel: 'Example 1',
                     frontTitle: 'AI grammar suggestions',
                     frontBody: 'Using an AI writing assistant to polish phrasing in an internal email.',
@@ -528,6 +529,7 @@
                     tone: 'green'
                   },
                   {
+                    art: 'assets/flat/20.svg',
                     frontLabel: 'Example 2',
                     frontTitle: 'Rule-based spellcheck',
                     frontBody: 'Standard dictionary spellcheck built into a word processor.',
@@ -537,6 +539,7 @@
                     tone: 'neutral'
                   },
                   {
+                    art: 'assets/flat/21.svg',
                     frontLabel: 'Example 3',
                     frontTitle: 'An AI avatar built into an authoring tool',
                     frontBody: 'Generating narration or an on-screen presenter inside an eLearning tool.',
@@ -546,6 +549,7 @@
                     tone: 'amber'
                   },
                   {
+                    art: 'assets/flat/22.svg',
                     frontLabel: 'Example 4',
                     frontTitle: 'A personal AI app on your own phone used for a client script',
                     frontBody: 'Quickly drafting dialogue on a personal device to save time.',
@@ -585,8 +589,13 @@
                 label: 'Three Zones (G1)',
                 body: h('div', { className: 'ag-zone-grid', 'aria-label': 'G1: The three zones' },
                   h('article', { className: 'ag-zone-card ag-zone-card--green' },
-                    h('img', { src: 'assets/flat/0.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' }),
-                    h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, h(G.Icon, { name: 'check', size: 13 }), 'Green · Low risk'),
+                    h('div', { className: 'ag-zone-card-head' },
+                      h('div', { className: 'ag-zone-card-head-text' },
+                        h('h2', { className: 'ag-zone-card-title' }, 'Green'),
+                        h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, h(G.Icon, { name: 'check', size: 13 }), 'Low risk')
+                      ),
+                      h('img', { src: 'assets/flat/0.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' })
+                    ),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Internal or non-confidential work, no client or learner data, with human review.'),
                     h('ul', { className: 'ag-zone-list' },
                       h('li', null, h('strong', null, 'Examples: '), 'Brainstorming, internal research, internal emails, grammar corrections, first-draft scripts from non-confidential input.'),
@@ -594,8 +603,13 @@
                     )
                   ),
                   h('article', { className: 'ag-zone-card ag-zone-card--amber' },
-                    h('img', { src: 'assets/flat/1.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' }),
-                    h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, h(G.Icon, { name: 'alert', size: 13 }), 'Amber · Controlled'),
+                    h('div', { className: 'ag-zone-card-head' },
+                      h('div', { className: 'ag-zone-card-head-text' },
+                        h('h2', { className: 'ag-zone-card-title' }, 'Amber'),
+                        h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, h(G.Icon, { name: 'alert', size: 13 }), 'Controlled')
+                      ),
+                      h('img', { src: 'assets/flat/1.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' })
+                    ),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Confidential material from a client cleared for AI; client- or learner-facing final deliverables; material client impact; significant automation.'),
                     h('ul', { className: 'ag-zone-list' },
                       h('li', null, h('strong', null, 'Examples: '), 'AI voice/avatar narration for final courses, quiz generation, processing client SME material.'),
@@ -603,8 +617,13 @@
                     )
                   ),
                   h('article', { className: 'ag-zone-card ag-zone-card--red' },
-                    h('img', { src: 'assets/flat/2.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' }),
-                    h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, h(G.Icon, { name: 'shield', size: 13 }), 'Red · Not permitted'),
+                    h('div', { className: 'ag-zone-card-head' },
+                      h('div', { className: 'ag-zone-card-head-text' },
+                        h('h2', { className: 'ag-zone-card-title' }, 'Red'),
+                        h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, h(G.Icon, { name: 'shield', size: 13 }), 'Not permitted')
+                      ),
+                      h('img', { src: 'assets/flat/2.svg', alt: '', className: 'ag-zone-shield', 'aria-hidden': 'true' })
+                    ),
                     h('p', { style: { margin: 0, fontWeight: 600 } }, 'Not permitted. Stop immediately and ask the AI Review Group for an alternative.'),
                     h('ul', { className: 'ag-zone-list' },
                       h('li', null, h('strong', null, 'Examples: '), 'Client confidential data in public AI tools, material from a client not cleared, AI-only pass/fail decisions, personal or free AI accounts.')
@@ -827,7 +846,20 @@
             items: [
               {
                 label: 'Practice Simulator',
+                rightSlot: h('div', { className: 'ag-sim-toolbar' },
+                  h('button', {
+                    type: 'button',
+                    className: 'ag-sim-tool-btn',
+                    onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'reset' })); }
+                  }, h(G.Icon, { name: 'rotateCcw', size: 15 }), 'Reset'),
+                  h('button', {
+                    type: 'button',
+                    className: 'ag-sim-tool-btn',
+                    onClick: function () { window.dispatchEvent(new CustomEvent('aigov-sim-action', { detail: 'example' })); }
+                  }, h(G.Icon, { name: 'fileText', size: 15 }), 'Load example')
+                ),
                 body: h(ctx.L2.RiskSimulator, {
+                  hideToolbar: true,
                   onComplete: function () { ctx.markGateRequirement('simulator'); }
                 })
               },
@@ -868,19 +900,28 @@
           }),
           h('div', { className: 'ag-grid-3' },
             h('div', { className: 'ag-zone-card ag-zone-card--green', style: { padding: '14px 16px', gap: '8px' } },
-              h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'If Green'),
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+                h('img', { src: 'assets/flat/0.svg', alt: '', className: 'ag-zone-mini-shield', 'aria-hidden': 'true' }),
+                h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'If Green')
+              ),
               h('p', { style: { margin: 0, fontSize: '14px', lineHeight: '20px' } },
                 'Confirm with the Business Owner, check that the tool is approved, inform your team lead and register in the AI Inventory. Internal business info or deliverable influence also needs a documented assessment and IT/Information Security review.'
               )
             ),
             h('div', { className: 'ag-zone-card ag-zone-card--amber', style: { padding: '14px 16px', gap: '8px' } },
-              h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, 'If Amber'),
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+                h('img', { src: 'assets/flat/1.svg', alt: '', className: 'ag-zone-mini-shield', 'aria-hidden': 'true' }),
+                h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, 'If Amber')
+              ),
               h('p', { style: { margin: 0, fontSize: '14px', lineHeight: '20px' } },
                 'Obtain AI Review Group approval, documented human sign-off, designated authority approval and a Use Case Log entry. Draft client deliverables are Amber only if authorised through the assessment and approval process and recorded in the Client AI-Permission Register. Otherwise, they are Red.'
               )
             ),
             h('div', { className: 'ag-zone-card ag-zone-card--red', style: { padding: '14px 16px', gap: '8px' } },
-              h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'If Red'),
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+                h('img', { src: 'assets/flat/2.svg', alt: '', className: 'ag-zone-mini-shield', 'aria-hidden': 'true' }),
+                h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'If Red')
+              ),
               h('p', { style: { margin: 0, fontSize: '14px', lineHeight: '20px' } },
                 'Stop immediately and ask the AI Review Group for an alternative. Any exception under Section 19 must be approved before the activity starts.'
               )
@@ -993,24 +1034,28 @@
               h('div', { className: 'ag-tool-checks' },
                 [
                   {
+                    art: 'assets/flat/26.svg',
                     name: 'Claude Enterprise chat',
                     badge: 'Yes (approved teams)',
                     tone: 'green',
                     text: 'Chat, Projects, file uploads and short, focused web search are enabled for Learning Design Services and Marketing. Other teams must request access first.'
                   },
                   {
+                    art: 'assets/flat/23.svg',
                     name: 'Claude in Chrome',
                     badge: 'No · Switched off',
                     tone: 'red',
                     text: 'Browser extensions and Claude in Chrome are disabled and not approved for company work.'
                   },
                   {
+                    art: 'assets/flat/25.svg',
                     name: 'Personal Claude account',
                     badge: 'No · Prohibited',
                     tone: 'red',
                     text: 'Personal and free AI accounts are not permitted unless a prior written exception is granted by management and Information Security.'
                   },
                   {
+                    art: 'assets/flat/24.svg',
                     name: 'A new connector',
                     badge: 'After change request',
                     tone: 'amber',
@@ -1019,7 +1064,10 @@
                 ].map(function (item, idx) {
                   return h('article', { key: idx, className: 'ag-tool-check-card' },
                     h('div', { className: 'ag-tool-check-head' },
-                      h('span', null, item.name),
+                      h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+                        h('img', { src: item.art, alt: '', className: 'ag-tool-check-art', 'aria-hidden': 'true' }),
+                        h('span', null, item.name)
+                      ),
                       h('span', { className: 'ag-zone-pill ag-zone-pill--' + item.tone }, item.badge)
                     ),
                     h('p', { className: 'ag-ref-text' }, item.text)
@@ -1178,6 +1226,11 @@
             title: 'Quality, accessibility, IP and disclosure',
             lead: 'Explore each of the five governance areas below—select a topic to review its full requirements.'
           }),
+          h('ol', { className: 'ag-approval-path', 'aria-label': 'Approval and sign-off chain' },
+            ['1. Draft history', '2. Named reviewer + SME', '3. Documented sign-off', '4. Group + authority'].map(function (stepLabel, i) {
+              return h('li', { key: i, className: 'ag-approval-node' }, stepLabel);
+            })
+          ),
           h(ctx.L2.TopicExplorer, {
             label: 'Governance topics',
             onComplete: function () { ctx.markGateRequirement('accordion'); },
@@ -1287,7 +1340,7 @@
             h('div', { className: 'ag-incident-main' },
               h('img', { src: 'assets/flat/8.svg', alt: '', className: 'ag-incident-siren', 'aria-hidden': 'true' }),
               h('div', null,
-                h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '6px' } }, 'Deadline: Within 24 hours'),
+                h('span', { className: 'ag-zone-pill ag-zone-pill--amber', style: { marginBottom: '6px' } }, 'Deadline: Within 24 hours at the latest'),
                 h('h2', { className: 'ag-h2', style: { margin: '4px 0' } }, 'Report immediately'),
                 h('p', { className: 'ag-ref-text' }, 'Notify all three approved roles at once—do not wait to see how serious it is.')
               )
@@ -1414,6 +1467,11 @@
                 h('h2', { className: 'ag-ref-heading' }, h(G.Icon, { name: 'book', size: 15 }), 'Quick Reference Resources'),
                 h('p', { className: 'ag-ref-text', style: { marginBottom: '10px' } },
                   'Keep the 3 Questions, 6-Step Check, Never-Excepted list and 24-hour reporting rules handy.'
+                ),
+                h('div', { className: 'ag-wrapup-zones', 'aria-label': 'Risk zones quick preview' },
+                  h('span', { className: 'ag-zone-pill ag-zone-pill--green' }, 'Green · Low risk'),
+                  h('span', { className: 'ag-zone-pill ag-zone-pill--amber' }, 'Amber · Controlled'),
+                  h('span', { className: 'ag-zone-pill ag-zone-pill--red' }, 'Red · Not permitted')
                 ),
                 h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
                   h(G.Button, { variant: 'primary', iconBefore: 'award', onClick: printQuickCard }, 'Print / Save PDF'),
@@ -1591,7 +1649,7 @@
             h('div', { className: 'ed-quiz-main' },
               h(ctx.L2.MultiKnowledgeCheck, {
                 key: 'q05',
-                eyebrow: 'Question ' + quizNumber('q05') + ' of 8 · Multiple response',
+                eyebrow: 'Multiple response',
                 question: 'Select all Red-zone data.',
                 initialChosen: ctx.kcResponses.q05 && ctx.kcResponses.q05.chosen,
                 initialSubmitted: ctx.kcResponses.q05 && ctx.kcResponses.q05.submitted,
@@ -1692,12 +1750,16 @@
       topicId: 't10',
       type: 'completion',
       render: function (G, h, ctx) {
-        var finalScore = ctx.score !== null ? ctx.score : 100;
-        var passed = finalScore >= 88;
+        var res = ctx.assessmentResult || { status: 'incomplete', score: null, complete: false };
+        var isComplete = res.complete && typeof res.score === 'number' && Number.isFinite(res.score);
+        var passed = isComplete && res.status === 'passed';
+        var isFailed = isComplete && res.status === 'failed';
         var isLMS = Boolean(global.AIGovStorage && global.AIGovStorage.isLMSConnected());
-        var statusMsg = isLMS
-          ? 'Your progress and assessment score have been recorded in your LMS.'
-          : 'Standalone preview: Progress is saved in this browser. Launch from your LMS to record completion and generate your certificate.';
+        var statusMsg = !isComplete
+          ? 'Complete all 8 assessment questions to view your score and completion status.'
+          : isLMS
+            ? 'Your progress and assessment score have been recorded in your LMS.'
+            : 'Standalone preview: Progress is saved in this browser. Launch from your LMS to record completion and generate your certificate.';
 
         return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight', 'aria-label': 'Course completion summary' },
           h('div', { className: 'ed-midnight-top' },
@@ -1707,23 +1769,33 @@
           ),
           h('section', { className: 'ed-launch-grid' },
             h('div', { className: 'ed-launch-copy' },
-              h('span', { className: 'ed-launch-kicker' }, passed ? 'Assessment passed' : 'Assessment result'),
+              h('span', { className: 'ed-launch-kicker' },
+                !isComplete ? 'Assessment status' : (passed ? 'Assessment passed' : 'Assessment result')
+              ),
               h('h1', { className: 'ed-launch-title' },
-                passed
-                  ? h(React.Fragment, null, 'Course', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'complete.'))
-                  : h(React.Fragment, null, 'Not passed', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'yet.'))
+                !isComplete
+                  ? h(React.Fragment, null, 'Assessment not', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'completed.'))
+                  : passed
+                    ? h(React.Fragment, null, 'Course', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'complete.'))
+                    : h(React.Fragment, null, 'Not passed', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'yet.'))
               ),
               h('p', { style: { margin: 0, fontSize: '18px', fontWeight: 700, color: '#FFFFFF' } }, 'AI Governance Training'),
               h('p', { className: 'ed-launch-subtitle' }, statusMsg),
               h('div', { className: 'ed-launch-meta' },
-                h('span', { className: 'ed-launch-plain-item' }, h(G.Icon, { name: passed ? 'award' : 'alert', size: 15 }), finalScore + '%'),
-                h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
+                isComplete && h(React.Fragment, null,
+                  h('span', { className: 'ed-launch-plain-item' }, h(G.Icon, { name: passed ? 'award' : 'alert', size: 15 }), res.score + '%'),
+                  h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·')
+                ),
                 h('span', { className: 'ed-launch-plain-item' }, 'Pass mark 88% (7 of 8)'),
                 h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
                 h('span', { className: 'ed-launch-plain-item' }, 'Estimated duration: 30 min')
               ),
               h('div', { className: 'ed-launch-cta', style: { display: 'flex', flexWrap: 'wrap', gap: '12px' } },
-                !passed && h('button', { type: 'button', className: 'ed-launch-start ed-launch-start--yellow', onClick: ctx.resetAssessment },
+                !isComplete && h('button', { type: 'button', className: 'ed-launch-start ed-launch-start--yellow', onClick: ctx.startAssessment },
+                  'Go to assessment',
+                  h(G.Icon, { name: 'chevronRight', size: 18 })
+                ),
+                isFailed && h('button', { type: 'button', className: 'ed-launch-start ed-launch-start--yellow', onClick: ctx.resetAssessment },
                   'Retake assessment',
                   h(G.Icon, { name: 'chevronRight', size: 18 })
                 ),
@@ -1737,7 +1809,11 @@
                 )
               )
             ),
-            h(ctx.L2.CompletionEmblem, { passed: passed })
+            isComplete
+              ? h(ctx.L2.CompletionEmblem, { passed: passed })
+              : h('div', { className: 'ed-flat-cover-art', 'aria-hidden': 'true' },
+                  h('img', { src: 'assets/flat/badge18.svg', alt: '', className: 'ed-flat-badge17' })
+                )
           ),
           h('section', { className: 'ed-essentials-strip ed-essentials-strip--quiet', 'aria-label': 'Course essentials' },
             h('div', { className: 'ed-ess-cell' }, h('span', { className: 'ed-ess-label' }, 'Audience'), h('span', { className: 'ed-ess-val' }, 'Staff, contractors and freelancers')),

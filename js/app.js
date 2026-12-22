@@ -19,6 +19,25 @@
 
   Storage.init();
 
+  function hasSubmittedAll(ids, answers, total) {
+    return ids.length === total && new Set(ids).size === total &&
+      ids.every(function (id) {
+        return Object.prototype.hasOwnProperty.call(answers || {}, id) &&
+          typeof answers[id] === 'boolean';
+      });
+  }
+
+  function validPercent(value) {
+    return typeof value === 'number' && Number.isFinite(value) &&
+      value >= 0 && value <= 100;
+  }
+
+  function getCanonicalQuizIds() {
+    return Course.screens
+      .filter(function (s) { return s.topicId === 't10' && s.type === 'check'; })
+      .map(function (s) { return s.id.slice(-3); });
+  }
+
   function newQuizSeed() {
     return Math.floor(Math.random() * 2147483646) + 1;
   }
@@ -85,12 +104,23 @@
     var [gateProgress, setGateProgress] = useState(saved.gateProgress || {});
     var [answers, setAnswers] = useState(saved.answers || {});
     var [kcResponses, setKcResponses] = useState(saved.kcResponses || {});
-    var [score, setScore] = useState(saved.score);
+    var [score, setScore] = useState(validPercent(saved.score) ? saved.score : null);
+    var canonicalQuizIds = getCanonicalQuizIds();
     var [passedAssessmentScore, setPassedAssessmentScore] = useState(
-      saved.passedAssessmentScore != null ? saved.passedAssessmentScore :
-        (Object.keys(saved.answers || {}).length === Course.totalQuestions && saved.score >= Course.passMark ? saved.score : null)
+      (validPercent(saved.passedAssessmentScore) && saved.passedAssessmentScore >= Course.passMark)
+        ? saved.passedAssessmentScore
+        : (hasSubmittedAll(canonicalQuizIds, saved.answers, Course.totalQuestions) &&
+          validPercent(saved.score) && saved.score >= Course.passMark
+          ? saved.score
+          : null)
     );
-    var assessmentPassed = passedAssessmentScore != null && passedAssessmentScore >= Course.passMark;
+    var assessmentPassed = validPercent(passedAssessmentScore) && passedAssessmentScore >= Course.passMark;
+    var currentAttemptComplete = hasSubmittedAll(canonicalQuizIds, answers, Course.totalQuestions) && validPercent(score);
+    var assessmentResult = assessmentPassed
+      ? { status: 'passed', score: passedAssessmentScore, complete: true, isRetained: true }
+      : (currentAttemptComplete
+        ? { status: score >= Course.passMark ? 'passed' : 'failed', score: score, complete: true, isRetained: false }
+        : { status: 'incomplete', score: null, complete: false, isRetained: false });
     var [menuOpen, setMenuOpen] = useState(false);
     var [resumePromptOpen, setResumePromptOpen] = useState(false);
     var [quickCardOpen, setQuickCardOpen] = useState(false);
@@ -334,17 +364,16 @@
       if (assessmentPassed) return;
       var next = Object.assign({}, answers);
       next[qId] = Boolean(isCorrect);
-      var correctCount = Object.keys(next).filter(function (k) { return next[k]; }).length;
-      var total = totalQuestions || Course.totalQuestions || 8;
+      var canonicalIds = getCanonicalQuizIds();
+      var total = totalQuestions || Course.totalQuestions || canonicalIds.length || 8;
+      var correctCount = canonicalIds.filter(function (k) { return next[k] === true; }).length;
       var pct = Math.round((correctCount / total) * 100);
       setAnswers(next);
       if (response) updateKCResponse(qId, response);
       setScore(pct);
-      // Only publish the assessment result to the LMS after every question has
-      // been submitted. This keeps interim attempts from becoming the recorded
-      // success status or score and ensures the final response writes the
-      // SCORM 2004 score and pass/fail fields together.
-      if (Object.keys(next).length >= total) {
+      // Only publish the assessment result to the LMS after every canonical question
+      // has a submitted boolean response.
+      if (hasSubmittedAll(canonicalIds, next, total)) {
         if (pct >= Course.passMark) setPassedAssessmentScore(pct);
         Storage.reportCompletion(pct, Course.passMark);
       }
@@ -515,6 +544,7 @@
       },
       reviewerEnabled: reviewerEnabled,
       assessmentPassed: assessmentPassed,
+      assessmentResult: assessmentResult,
       recordAssessment: recordAssessment,
       updateKCResponse: updateKCResponse,
       resetAssessment: resetAssessment,
@@ -522,7 +552,7 @@
       openQuickCard: function () { setQuickCardOpen(true); },
       answers: answers,
       kcResponses: kcResponses,
-      score: assessmentPassed ? passedAssessmentScore : score,
+      score: assessmentResult.score,
       L2: window.AIGovL2
     };
 
@@ -612,6 +642,7 @@
         h('div', {
           key: screen.id,
           className: 'ag-shell-content',
+          'data-screen-id': screen.id,
           ref: headingFocusRef,
           tabIndex: -1
         }, screen.render(G, h, ctx))
