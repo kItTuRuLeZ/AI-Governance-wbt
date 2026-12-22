@@ -50,6 +50,7 @@
       var next = theme === 'dark' ? 'light' : 'dark';
       setTheme(next);
       document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('aigov.theme', next); } catch (e) {}
       if (p.onChange) p.onChange(next);
     }
     var dark = theme === 'dark';

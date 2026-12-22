@@ -525,7 +525,7 @@
     };
 
     return h('div', { className: 'ag-shell' + (isCover ? ' ag-shell--cover' : '') },
-      h('header', { className: 'ag-topbar' },
+      !isCover && h('header', { className: 'ag-topbar' },
         h('div', { className: 'ag-topbar-left' },
           h('div', { className: 'ag-aptara-lockup' },
             h(ctx.L2.AptaraLogo, null)

@@ -105,6 +105,25 @@
         title: cfg.screenTitle,
         lead: cfg.screenLead
       }),
+      cfg.isFinal && (function () {
+        var qs = SCREENS.filter(isQuizScreen);
+        var curNum = quizNumber(cfg.id);
+        return h('div', { className: 'ed-quiz-strip', 'aria-label': 'Assessment progress' },
+          h('span', { className: 'ed-quiz-strip-label' }, 'Question ' + curNum + ' of ' + qs.length),
+          h('div', { className: 'ed-quiz-segs' },
+            qs.map(function (s, idx) {
+              var qid = s.id.slice(-3);
+              var isCur = qid === cfg.id;
+              var isAns = Boolean((ctx.answers && ctx.answers[qid] !== undefined) || (ctx.kcResponses && ctx.kcResponses[qid] && ctx.kcResponses[qid].submitted));
+              return h('span', {
+                key: qid,
+                className: 'ed-quiz-seg' + (isCur ? ' is-current' : '') + (isAns ? ' is-answered' : ''),
+                title: 'Question ' + (idx + 1) + (isAns ? ' (answered)' : '')
+              });
+            })
+          )
+        );
+      })(),
       cfg.scenario
         ? h('div', { className: 'ed-kc-layout' },
           cfg.scenario,
@@ -242,16 +261,16 @@
       '<!doctype html><html><head><meta charset="utf-8">',
       '<title>' + QUICK_CARD.title + '</title>',
       '<style>',
-      'body{font-family:"IBM Plex Sans","Segoe UI",sans-serif;color:#1c2129;margin:32px;line-height:1.5;}',
-      'h1{font-family:"Source Serif 4",Georgia,serif;font-size:24px;margin:0 0 4px;color:#1f5c4a;}',
-      '.sub{color:#5a5f68;font-size:13px;margin:0 0 20px;border-bottom:2px solid #1f5c4a;padding-bottom:10px;}',
-      '.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}',
-      '.box{border:1px solid #d9d4c9;border-radius:8px;padding:14px 16px;background:#faf9f6;}',
-      '.box--danger{border-left:4px solid #a8231c;background:#fdf6f6;}',
-      '.box--warn{border-left:4px solid #7d5a12;background:#fbf8ef;}',
-      'h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;color:#1f5c4a;}',
-      'ul,ol{margin:0;padding-left:18px;font-size:13px;} li+li{margin-top:5px;}',
-      '@media print{body{margin:16px;}}',
+      'body{font-family:"Inter","IBM Plex Sans","Segoe UI",sans-serif;color:#142B40;background:#F4F7FA;margin:32px;line-height:1.55;}',
+      'h1{font-family:"Manrope","Segoe UI",sans-serif;font-size:24px;font-weight:800;margin:0 0 4px;color:#142B40;letter-spacing:-0.015em;}',
+      '.sub{color:#516578;font-size:13px;margin:0 0 20px;border-bottom:2px solid #007F78;padding-bottom:10px;}',
+      '.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}',
+      '.box{border:1px solid #DCE3EC;border-radius:12px;padding:16px 18px;background:#FFFFFF;}',
+      '.box--danger{border-left:4px solid #B93B42;background:#FEF2F2;}',
+      '.box--warn{border-left:4px solid #B7791F;background:#FFFBEB;}',
+      'h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;color:#007F78;}',
+      'ul,ol{margin:0;padding-left:18px;font-size:13px;color:#2E4357;} li+li{margin-top:5px;}',
+      '@media print{body{margin:16px;background:#FFFFFF;}}',
       '</style></head><body>',
       '<h1>' + QUICK_CARD.title + '</h1>',
       '<p class="sub">' + QUICK_CARD.subtitle + '</p>',
@@ -305,26 +324,16 @@
               )
             ),
             h('div', { className: 'ed-hero-visual', 'aria-hidden': 'true' },
-              h('div', { className: 'ed-hero-visual-kicker' }, 'Enterprise AI Governance'),
-              h('svg', { className: 'ed-hero-art', viewBox: '0 0 380 260', fill: 'none', role: 'img', 'aria-label': 'Illustration of a learning designer workspace with governance protection' },
-                h('rect', { x: 24, y: 28, width: 220, height: 150, rx: 12, fill: '#1B3A54', stroke: '#3B6687', strokeWidth: 1.5 }),
-                h('rect', { x: 42, y: 48, width: 110, height: 10, rx: 5, fill: '#2CC5BC', opacity: 0.9 }),
-                h('rect', { x: 42, y: 70, width: 170, height: 8, rx: 4, fill: '#5B809F', opacity: 0.65 }),
-                h('rect', { x: 42, y: 86, width: 140, height: 8, rx: 4, fill: '#5B809F', opacity: 0.45 }),
-                h('rect', { x: 42, y: 112, width: 52, height: 24, rx: 12, fill: '#16855B' }),
-                h('rect', { x: 102, y: 112, width: 52, height: 24, rx: 12, fill: '#B7791F' }),
-                h('rect', { x: 162, y: 112, width: 52, height: 24, rx: 12, fill: '#B93B42' }),
-                h('rect', { x: 196, y: 88, width: 156, height: 142, rx: 14, fill: '#FFFFFF', stroke: '#DCE3EC', strokeWidth: 1.5 }),
-                h('circle', { cx: 230, cy: 124, r: 16, fill: '#E5F4F3' }),
-                h('path', { d: 'M230 116l8 3v5c0 4.5-3.4 8.5-8 9.8-4.6-1.3-8-5.3-8-9.8v-5l8-3z', stroke: '#007F78', strokeWidth: 1.8, fill: 'none' }),
-                h('rect', { x: 256, y: 116, width: 76, height: 8, rx: 4, fill: '#142B40' }),
-                h('rect', { x: 256, y: 130, width: 54, height: 6, rx: 3, fill: '#516578', opacity: 0.7 }),
-                h('rect', { x: 216, y: 158, width: 116, height: 10, rx: 5, fill: '#EBF0F5' }),
-                h('rect', { x: 216, y: 176, width: 96, height: 10, rx: 5, fill: '#EBF0F5' }),
-                h('rect', { x: 216, y: 196, width: 74, height: 18, rx: 9, fill: '#007F78' })
-              ),
-              h('div', { className: 'ed-hero-visual-caption' },
-                'One framework for classifying use cases, protecting client IP, and verifying human review.'
+              h('img', {
+                src: 'assets/hero-governance.jpg',
+                alt: '',
+                className: 'ed-hero-img'
+              }),
+              h('div', { className: 'ed-hero-visual-overlay' },
+                h('div', { className: 'ed-hero-visual-kicker' }, 'Enterprise AI Governance'),
+                h('div', { className: 'ed-hero-visual-caption' },
+                  'One framework for classifying use cases, protecting client IP, and verifying human review.'
+                )
               )
             )
           ),
@@ -335,7 +344,12 @@
             ),
             h('div', { className: 'ed-ess-cell' },
               h('span', { className: 'ed-ess-label' }, 'Risk zones'),
-              h('span', { className: 'ed-ess-val' }, 'Green · Amber · Red')
+              h('span', { className: 'ed-ess-val ed-zone-dots' },
+                h('span', { className: 'ed-dot ed-dot--green', 'aria-hidden': 'true' }),
+                h('span', { className: 'ed-dot ed-dot--amber', 'aria-hidden': 'true' }),
+                h('span', { className: 'ed-dot ed-dot--red', 'aria-hidden': 'true' }),
+                'Green · Amber · Red'
+              )
             ),
             h('div', { className: 'ed-ess-cell' },
               h('span', { className: 'ed-ess-label' }, 'Approved platform'),
@@ -672,17 +686,11 @@
           kcEyebrow: 'Knowledge check',
           scenario: h('aside', { className: 'ed-scenario-panel' },
             h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
-            h('svg', { viewBox: '0 0 320 145', fill: 'none', style: { width: '100%', borderRadius: '10px', border: '1px solid var(--line)' }, role: 'img', 'aria-label': 'Meeting summary referencing a client slide' },
-              h('rect', { width: 320, height: 145, fill: 'var(--bg-subtle)' }),
-              h('rect', { x: 20, y: 20, width: 130, height: 105, rx: 8, fill: 'var(--surface)', stroke: 'var(--line)' }),
-              h('rect', { x: 34, y: 34, width: 82, height: 8, rx: 4, fill: 'var(--ink)' }),
-              h('rect', { x: 34, y: 50, width: 96, height: 6, rx: 3, fill: 'var(--ink-3)', opacity: 0.6 }),
-              h('rect', { x: 34, y: 64, width: 78, height: 6, rx: 3, fill: 'var(--ink-3)', opacity: 0.4 }),
-              h('rect', { x: 170, y: 20, width: 130, height: 105, rx: 8, fill: 'var(--surface)', stroke: 'var(--brand)' }),
-              h('rect', { x: 184, y: 34, width: 90, height: 8, rx: 4, fill: 'var(--brand)' }),
-              h('rect', { x: 184, y: 52, width: 100, height: 34, rx: 6, fill: 'var(--brand-tint)' }),
-              h('path', { d: 'M150 72h20', stroke: 'var(--brand)', strokeWidth: 2, strokeDasharray: '3 3' })
-            ),
+            h('img', {
+              src: 'assets/kc-l3-meeting.jpg',
+              alt: 'Professionals reviewing a confidential client slide alongside an AI meeting summary',
+              className: 'ed-scenario-img'
+            }),
             h('p', { className: 'ed-prose', style: { fontSize: '15px', margin: 0 } },
               'You are drafting an internal meeting summary with AI, and one of the source inputs is a slide from a cleared client\'s confidential SME deck.'
             )
@@ -986,6 +994,17 @@
           screenTitle: 'Unlisted features and tools',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Knowledge check',
+          scenario: h('aside', { className: 'ed-scenario-panel' },
+            h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
+            h('img', {
+              src: 'assets/kc-l5-connector.jpg',
+              alt: 'Approved workspace beside a locked unlisted AI connector',
+              className: 'ed-scenario-img'
+            }),
+            h('p', { className: 'ed-prose', style: { fontSize: '15px', margin: 0 } },
+              'You notice a new AI connector or browser add-in that could speed up your task, but it does not appear on the enabled list.'
+            )
+          ),
           question: 'A feature is not in the enabled list. What do you do?',
           options: [
             { text: 'Test it on a small internal task first to see if it helps', why: 'Anything not listed as enabled is not approved. Do not use it until approved.' },
@@ -1067,6 +1086,17 @@
           screenTitle: 'Client AI-Permission Register',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Knowledge check',
+          scenario: h('aside', { className: 'ed-scenario-panel' },
+            h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
+            h('img', {
+              src: 'assets/kc-l6-register.jpg',
+              alt: 'Client AI-Permission Register showing an unlisted client warning',
+              className: 'ed-scenario-img'
+            }),
+            h('p', { className: 'ed-prose', style: { fontSize: '15px', margin: 0 } },
+              'A project team is under a tight deadline and wants to draft content from client material, but the client is not listed on the Client AI-Permission Register.'
+            )
+          ),
           question: 'The client is not on the register but needs a quick draft. Can you use Claude Enterprise?',
           options: [
             { text: 'Yes, as long as you create a dedicated Project', why: 'A dedicated Project is required for cleared clients, but it does not clear an unlisted client.' },
@@ -1161,6 +1191,17 @@
           screenTitle: 'Validating AI-drafted compliance content',
           screenLead: 'Select the best answer to continue.',
           kcEyebrow: 'Knowledge check',
+          scenario: h('aside', { className: 'ed-scenario-panel' },
+            h('span', { className: 'ed-kicker' }, 'Workplace scenario'),
+            h('img', {
+              src: 'assets/kc-l7-sme.jpg',
+              alt: 'Subject-matter expert reviewing an AI-drafted compliance quiz',
+              className: 'ed-scenario-img'
+            }),
+            h('p', { className: 'ed-prose', style: { fontSize: '15px', margin: 0 } },
+              'You used an approved AI tool to generate a first draft of quiz questions for a client\'s mandatory compliance course.'
+            )
+          ),
           question: 'AI drafts a compliance quiz. Who must validate it?',
           options: [
             { text: 'The instructional designer alone', why: 'Instructional designers cannot validate technical, medical, safety, legal or compliance accuracy alone.' },
@@ -1582,9 +1623,18 @@
           ? 'Your progress and assessment score have been recorded in your LMS.'
           : 'Standalone preview: Progress is saved in this browser. Launch from your LMS to record completion and generate your certificate.';
 
-        return h('section', { className: 'ag-done', 'aria-label': 'Course completion summary' },
-          h('span', { className: 'ag-done-icon' },
-            h(G.Icon, { name: passed ? 'award' : 'flag', size: 32 })
+        return h('section', {
+          className: 'ag-done ' + (passed ? 'ag-done--passed' : 'ag-done--retry'),
+          'aria-label': 'Course completion summary'
+        },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', width: '100%' } },
+            h('span', { className: 'ag-done-icon' },
+              h(G.Icon, { name: passed ? 'award' : 'flag', size: 32 })
+            ),
+            h('span', { className: 'ag-done-badge ' + (passed ? 'is-passed' : 'is-retry') },
+              h(G.Icon, { name: passed ? 'check' : 'alert', size: 14 }),
+              passed ? 'Passed · ' + finalScore + '%' : 'Retry required'
+            )
           ),
           h('p', { className: 'ag-eyebrow' }, passed ? 'Lesson 10 · Course complete' : 'Lesson 10 · Assessment result'),
           h('h1', { className: 'ag-display' },

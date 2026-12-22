@@ -127,11 +127,12 @@
 .ed-hero-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--accent);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 20px 48px rgba(20, 43, 64, 0.10), 0 4px 12px rgba(20, 43, 64, 0.05);
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.9fr);
   min-width: 0;
 }
 
@@ -213,20 +214,67 @@
 }
 
 .ed-hero-visual {
-  background: linear-gradient(145deg, #142B40 0%, #0F3E4A 100%);
-  padding: var(--space-6);
+  position: relative;
+  background: #142B40;
+  min-height: 360px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-4);
+  justify-content: flex-end;
   color: #F1F5F9;
 }
 
-.ed-hero-art {
+.ed-hero-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-width: 380px;
-  margin: 0 auto;
+  height: 100%;
+  object-fit: cover;
   display: block;
+}
+
+.ed-hero-visual-overlay {
+  position: relative;
+  z-index: 2;
+  padding: var(--space-5);
+  background: linear-gradient(180deg, rgba(20, 43, 64, 0) 0%, rgba(15, 32, 48, 0.88) 48%, rgba(15, 32, 48, 0.96) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-zone-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ed-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.ed-dot--green {
+  background: var(--zone-green);
+}
+
+.ed-dot--amber {
+  background: var(--zone-amber);
+}
+
+.ed-dot--red {
+  background: var(--zone-red);
+}
+
+.ed-scenario-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
 }
 
 .ed-essentials-strip {
@@ -366,7 +414,57 @@
   display: none;
 }
 
-/* --- Flip Cards (Semantic Risk-Aware Back Side) -------------------------- */
+/* --- Flip Cards & Shared Clickable Indicators ---------------------------- */
+.ag-flip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ed-interactive-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.ed-interactive-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.ed-interactive-cue svg {
+  color: var(--accent);
+}
+
+.ed-interactive-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.ed-interactive-count.is-done {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
 .ag-flip-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -394,11 +492,41 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 
 .ag-flip-btn:hover {
   border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.ag-flip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ag-flip-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.ag-flip-status.is-viewed {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
 }
 
 .ag-flip-btn:focus-visible {
@@ -443,9 +571,18 @@
 }
 
 .ag-flip-hint {
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  font-size: 12px;
+  font-weight: 700;
   color: var(--accent);
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .ag-flip-btn.is-tone-red[aria-pressed="true"] .ag-flip-hint {
@@ -458,6 +595,16 @@
 
 .ag-flip-btn.is-tone-neutral[aria-pressed="true"] .ag-flip-hint {
   color: var(--ink-secondary);
+}
+
+.ag-flip-btn:hover .ag-flip-hint,
+.ag-flip-btn[aria-pressed="true"]:hover .ag-flip-hint,
+.ag-flip-btn.is-tone-red[aria-pressed="true"]:hover .ag-flip-hint,
+.ag-flip-btn.is-tone-amber[aria-pressed="true"]:hover .ag-flip-hint,
+.ag-flip-btn.is-tone-neutral[aria-pressed="true"]:hover .ag-flip-hint {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 /* --- Connected Timeline / Process Stepper -------------------------------- */
@@ -956,11 +1103,12 @@
   gap: 6px;
 }
 
+.ag-decision-step,
 .ag-decision-btn,
 .ed-explorer-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   padding: 11px 12px;
   border-radius: var(--radius-md);
@@ -971,8 +1119,12 @@
   font-size: 14px;
   font-weight: 600;
   text-align: left;
-  cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ag-decision-btn,
+.ed-explorer-item {
+  cursor: pointer;
 }
 
 .ag-decision-btn:hover,
@@ -981,6 +1133,7 @@
   color: var(--ink-primary);
 }
 
+.ag-decision-step[aria-current="step"],
 .ag-decision-btn[aria-current="step"],
 .ed-explorer-item[aria-current="step"] {
   background: var(--bg-surface);
@@ -1011,6 +1164,7 @@
   flex: none;
 }
 
+.ag-decision-step[aria-current="step"] .ag-flow-num,
 .ag-decision-btn[aria-current="step"] .ag-flow-num {
   background: var(--accent);
   border-color: var(--accent);
@@ -1325,4 +1479,259 @@
 
 .ag-role-chip span {
   color: var(--ink-secondary);
+}
+
+/* Give Try again button clean breathing room away from feedback banners */
+.ag-kc .ag-fb+.ag-btn,
+.ag-fb+.ag-btn,
+.ag-fb+button {
+  margin-top: 20px;
+}
+
+.ag-dnd .ag-row+.ag-fb {
+  margin-top: 16px;
+}
+
+/* Micro-animations for interactive panels, flip cards, and status badges */
+@keyframes ag-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ag-card-flip {
+  from {
+    opacity: 0.72;
+    transform: perspective(700px) rotateX(10deg) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(700px) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes ag-badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ag-tabpanel:not([hidden]),
+.ag-step-panel,
+.ed-explorer-detail,
+.ag-fb {
+  animation: ag-panel-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ag-flip-btn:hover {
+  transform: translateY(-4px);
+}
+
+.ag-flip-btn:hover .ag-flip-hint svg {
+  transform: translateX(4px);
+}
+
+.ag-flip-hint svg {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ag-flip-btn[aria-pressed="true"] {
+  animation: ag-card-flip 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ag-flip-btn[aria-pressed="true"] .ag-flip-title,
+.ag-flip-btn[aria-pressed="true"] .ag-flip-body {
+  animation: ag-panel-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ag-flip-status.is-viewed,
+.ed-interactive-count.is-done {
+  animation: ag-badge-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ed-essentials-strip .ed-ess-cell,
+.ag-zone-card,
+.ag-flip-btn,
+.ag-tool-check-card {
+  animation: ag-panel-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ed-essentials-strip .ed-ess-cell:nth-child(2),
+.ag-zone-card:nth-child(2),
+.ag-flip-btn:nth-child(2),
+.ag-tool-check-card:nth-child(2) {
+  animation-delay: 55ms;
+}
+
+.ed-essentials-strip .ed-ess-cell:nth-child(3),
+.ag-zone-card:nth-child(3),
+.ag-flip-btn:nth-child(3),
+.ag-tool-check-card:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+.ed-essentials-strip .ed-ess-cell:nth-child(4),
+.ag-flip-btn:nth-child(4),
+.ag-tool-check-card:nth-child(4) {
+  animation-delay: 165ms;
+}
+
+.ag-sim-verdict {
+  transition: border-color 240ms ease, background-color 240ms ease, transform 240ms ease;
+}
+
+/* Cover / Home Page Animations */
+@keyframes ed-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ed-hero-kenburns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+@keyframes ed-dot-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
+.ed-hero-brand-row,
+.ed-hero-title,
+.ed-hero-subtitle,
+.ed-hero-meta,
+.ed-hero-cta,
+.ed-hero-visual-overlay {
+  animation: ed-hero-rise 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ed-hero-title { animation-delay: 80ms; }
+.ed-hero-subtitle { animation-delay: 150ms; }
+.ed-hero-meta { animation-delay: 220ms; }
+.ed-hero-cta { animation-delay: 300ms; }
+.ed-hero-visual-overlay { animation-delay: 200ms; }
+
+.ed-hero-img {
+  animation: ed-hero-kenburns 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ed-hero-cta .ag-btn-primary {
+  box-shadow: 0 8px 20px rgba(0, 127, 120, 0.24);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.ed-hero-cta .ag-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(0, 127, 120, 0.34);
+}
+
+.ed-dot {
+  animation: ed-dot-pulse 2.6s ease-in-out infinite;
+}
+
+.ed-dot--amber { animation-delay: 350ms; }
+.ed-dot--red { animation-delay: 700ms; }
+
+/* Assessment 8-Step Progress Strip */
+.ed-quiz-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.ed-quiz-strip-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.ed-quiz-segs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(18px, 1fr));
+  gap: 6px;
+  flex: 1;
+  max-width: 340px;
+}
+
+.ed-quiz-seg {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.ed-quiz-seg.is-answered {
+  background: var(--accent);
+}
+
+.ed-quiz-seg.is-current {
+  background: var(--zone-amber);
+  transform: scaleY(1.3);
+}
+
+/* Completion Card Status Accent & Badge */
+.ag-done--passed {
+  border-top: 4px solid var(--zone-green);
+}
+
+.ag-done--retry {
+  border-top: 4px solid var(--zone-amber);
+}
+
+.ag-done-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ag-done-badge.is-passed {
+  background: var(--zone-green-soft);
+  color: var(--zone-green-ink);
+  border: 1px solid var(--zone-green-border);
+}
+
+.ag-done-badge.is-retry {
+  background: var(--zone-amber-soft);
+  color: var(--zone-amber-ink);
+  border: 1px solid var(--zone-amber-border);
 }

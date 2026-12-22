@@ -89,26 +89,51 @@
       });
     }
 
-    return h('div', { className: 'ag-flip-grid' + (p.className ? ' ' + p.className : '') },
-      cards.map(function (c, idx) {
-        var isFlipped = !!flipped[idx];
-        var toneClass = c.tone ? (' is-tone-' + c.tone) : '';
-        return h('button', {
-          key: idx,
-          type: 'button',
-          className: 'ag-flip-btn' + toneClass,
-          'aria-pressed': isFlipped,
-          onClick: function () { toggle(idx); }
-        },
-          h('div', null,
-            h('span', { className: 'ag-eyebrow' }, isFlipped ? (c.backLabel || 'Governance reality') : (c.frontLabel || 'Common assumption')),
-            h('h3', { className: 'ag-flip-title', style: { marginTop: '8px' } }, isFlipped ? c.backTitle : c.frontTitle),
-            isFlipped && c.backBody && h('p', { className: 'ag-flip-body', style: { marginTop: '8px' } }, c.backBody),
-            !isFlipped && c.frontBody && h('p', { className: 'ag-flip-body', style: { marginTop: '8px' } }, c.frontBody)
-          ),
-          h('span', { className: 'ag-flip-hint' }, isFlipped ? 'Select to flip back' : 'Select to reveal')
-        );
-      })
+    var viewedCount = Object.keys(viewed).length;
+    var allDone = cards.length > 0 && viewedCount === cards.length;
+
+    return h('div', { className: 'ag-flip-wrap' },
+      h('div', { className: 'ed-interactive-bar' },
+        h('span', { className: 'ed-interactive-cue' },
+          h(G.Icon, { name: 'sliders', size: 14 }),
+          'Select each card below to flip and reveal the rule'
+        ),
+        h('span', { className: 'ed-interactive-count' + (allDone ? ' is-done' : '') },
+          allDone && h(G.Icon, { name: 'check', size: 13 }),
+          viewedCount + ' of ' + cards.length + ' flipped'
+        )
+      ),
+      h('div', { className: 'ag-flip-grid' + (p.className ? ' ' + p.className : '') },
+        cards.map(function (c, idx) {
+          var isFlipped = !!flipped[idx];
+          var isViewed = !!viewed[idx];
+          var toneClass = c.tone ? (' is-tone-' + c.tone) : '';
+          return h('button', {
+            key: idx,
+            type: 'button',
+            className: 'ag-flip-btn' + toneClass + (isViewed ? ' is-viewed' : ''),
+            'aria-pressed': isFlipped,
+            onClick: function () { toggle(idx); }
+          },
+            h('div', null,
+              h('div', { className: 'ag-flip-top' },
+                h('span', { className: 'ag-eyebrow' }, isFlipped ? (c.backLabel || 'Governance reality') : (c.frontLabel || 'Common assumption')),
+                h('span', { className: 'ag-flip-status' + (isViewed ? ' is-viewed' : '') },
+                  isViewed ? h(G.Icon, { name: 'check', size: 12 }) : null,
+                  isViewed ? 'Reviewed' : 'Interactive'
+                )
+              ),
+              h('h3', { className: 'ag-flip-title', style: { marginTop: '8px' } }, isFlipped ? c.backTitle : c.frontTitle),
+              isFlipped && c.backBody && h('p', { className: 'ag-flip-body', style: { marginTop: '8px' } }, c.backBody),
+              !isFlipped && c.frontBody && h('p', { className: 'ag-flip-body', style: { marginTop: '8px' } }, c.frontBody)
+            ),
+            h('span', { className: 'ag-flip-hint' },
+              isFlipped ? 'Flip back' : 'Reveal answer',
+              h(G.Icon, { name: 'chevronRight', size: 14 })
+            )
+          );
+        })
+      )
     );
   }
 
@@ -127,17 +152,32 @@
       if (p.onComplete && steps.every(function (_, i) { return next[i]; })) p.onComplete();
     }
 
+    var visitedCount = Object.keys(visited).length;
+    var allStepsDone = steps.length > 0 && visitedCount === steps.length;
+
     return h('div', { className: 'ag-stepper' },
+      h('div', { className: 'ed-interactive-bar' },
+        h('span', { className: 'ed-interactive-cue' },
+          h(G.Icon, { name: 'sliders', size: 14 }),
+          'Select each step to explore'
+        ),
+        h('span', { className: 'ed-interactive-count' + (allStepsDone ? ' is-done' : '') },
+          allStepsDone && h(G.Icon, { name: 'check', size: 13 }),
+          visitedCount + ' of ' + steps.length + ' reviewed'
+        )
+      ),
       h('div', { className: 'ag-stepper-nav', role: 'navigation', 'aria-label': p.label || 'Process steps' },
         steps.map(function (st, idx) {
+          var isVis = !!visited[idx];
+          var isCur = idx === current;
           return h('button', {
             key: idx,
             type: 'button',
-            className: 'ag-step-btn',
-            'aria-current': idx === current ? 'step' : undefined,
+            className: 'ag-step-btn' + (isVis && !isCur ? ' is-visited' : ''),
+            'aria-current': isCur ? 'step' : undefined,
             onClick: function () { activate(idx); }
           },
-            h('span', { className: 'ag-step-num' }, String(idx + 1)),
+            h('span', { className: 'ag-step-num' }, (isVis && !isCur) ? h(G.Icon, { name: 'check', size: 12 }) : String(idx + 1)),
             h('span', null, st.label)
           );
         })
@@ -237,11 +277,22 @@
 
     var allCorrect = submitted && items.every(function (it) { return placements[it.id] === it.zone; });
     var finished = submitted && (allCorrect || attempts >= 2);
+    var placedCount = items.length - unplaced.length;
 
     return h('div', { className: 'ag-dnd' },
       h('div', null,
         h('span', { className: 'ag-eyebrow' }, p.eyebrow || 'Categorise'),
         h('p', { style: { margin: '6px 0 0', fontWeight: 600 } }, p.prompt || 'Drag each item into the matching category, or select an item and then select a category.')
+      ),
+      h('div', { className: 'ed-interactive-bar' },
+        h('span', { className: 'ed-interactive-cue' },
+          h(G.Icon, { name: 'sliders', size: 14 }),
+          'Drag items or click an item then a zone'
+        ),
+        h('span', { className: 'ed-interactive-count' + (allPlaced ? ' is-done' : '') },
+          allPlaced && h(G.Icon, { name: 'check', size: 13 }),
+          placedCount + ' of ' + items.length + ' placed'
+        )
       ),
 
       h('div', {
@@ -565,14 +616,17 @@
     return h('div', { className: 'ag-decision', 'aria-label': p.label || 'Decision flow' },
       h('div', { className: 'ag-decision-steps', role: 'list', 'aria-label': 'Decision steps' },
         steps.map(function (st, idx) {
+          var isVis = !!visited[idx];
+          var isCur = idx === active;
           return h('div', {
             key: st.n || idx,
             role: 'listitem',
-            className: 'ag-decision-step',
-            'aria-current': idx === active ? 'step' : undefined
+            className: 'ag-decision-step' + (isVis ? ' is-visited' : ''),
+            'aria-current': isCur ? 'step' : undefined
           },
             h('span', { className: 'ag-flow-num' }, st.n || String(idx + 1)),
-            h('span', { style: { flex: 1 } }, st.short || st.q)
+            h('span', { style: { flex: 1 } }, st.short || st.q),
+            isVis && !isCur && h(G.Icon, { name: 'check', size: 15 })
           );
         })
       ),
@@ -796,7 +850,7 @@
             },
               h(G.Icon, { name: t.icon || 'book', size: 16 }),
               h('span', { style: { flex: 1 } }, t.short || t.title),
-              isVis && h(G.Icon, { name: 'check', size: 15 })
+              isVis ? h(G.Icon, { name: 'check', size: 15 }) : h(G.Icon, { name: 'chevronRight', size: 15 })
             );
           })
         ),

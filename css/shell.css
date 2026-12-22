@@ -56,7 +56,7 @@ body {
 }
 
 .ag-shell--cover {
-  grid-template-rows: 60px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* Header */
@@ -338,15 +338,48 @@ body {
   outline-offset: 2px;
 }
 
-/* Override vendor ThemeToggle sizing to fit 60px header cleanly */
-.ag-topbar .ag-theme {
+/* Clean single-icon ThemeToggle in 60px header */
+.ag-topbar .ag-toggle {
   height: 36px;
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border-color: var(--border-subtle);
-  background: var(--bg-surface);
+  padding: 0 12px 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
   color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ag-topbar .ag-toggle:hover {
+  border-color: var(--accent);
+}
+
+.ag-topbar .ag-toggle-knob {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.ag-topbar .ag-toggle .ag-toggle-sun {
+  display: none;
+}
+
+.ag-topbar .ag-toggle[aria-checked="true"] .ag-toggle-moon {
+  display: none;
+}
+
+.ag-topbar .ag-toggle[aria-checked="true"] .ag-toggle-sun {
+  display: inline-flex;
 }
 
 @media (max-width: 1020px) {
@@ -389,9 +422,51 @@ body {
 }
 
 .ag-shell-stage--cover {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  overflow-x: hidden;
+}
+
+.ag-shell-stage--cover::before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 45% at 18% 22%, rgba(0, 127, 120, 0.22), transparent 68%),
+    radial-gradient(45% 45% at 84% 78%, rgba(20, 43, 64, 0.16), transparent 70%),
+    radial-gradient(38% 38% at 72% 18%, rgba(44, 197, 188, 0.14), transparent 65%);
+  animation: ag-cover-mesh 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+[data-theme="dark"] .ag-shell-stage--cover::before {
+  background:
+    radial-gradient(50% 45% at 18% 22%, rgba(44, 197, 188, 0.22), transparent 68%),
+    radial-gradient(45% 45% at 84% 78%, rgba(0, 127, 120, 0.20), transparent 70%),
+    radial-gradient(38% 38% at 72% 18%, rgba(56, 189, 248, 0.10), transparent 65%);
+}
+
+@keyframes ag-cover-mesh {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(1) rotate(0deg);
+  }
+
+  50% {
+    transform: translate3d(2%, 3%, 0) scale(1.06) rotate(3deg);
+  }
+
+  100% {
+    transform: translate3d(4%, -2%, 0) scale(1.03) rotate(-2deg);
+  }
+}
+
+.ag-shell-stage--cover .ag-shell-content {
+  position: relative;
+  z-index: 1;
 }
 
 .ag-shell-content {
@@ -644,6 +719,75 @@ body {
 /* Suppress pointer-mode focus outline on static headings */
 [tabindex="-1"]:focus {
   outline: none;
+}
+
+/* Micro-animations (GPU-composited, disabled under prefers-reduced-motion) */
+@keyframes ag-stage-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.992);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ag-pop-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ag-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-35deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.ag-shell-content {
+  animation: ag-stage-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ag-lesson-popover,
+.ag-popover,
+.ag-modal {
+  animation: ag-pop-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ag-dock-btn svg,
+.ag-btn svg {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ag-dock-btn--primary:not(:disabled):hover svg,
+.ag-btn-primary:not(:disabled):hover svg:last-child {
+  transform: translateX(4px);
+}
+
+.ag-seg {
+  transition: background-color 260ms ease, transform 200ms ease;
+}
+
+.ag-seg.is-current {
+  transform: scaleY(1.25);
+}
+
+.ag-topbar .ag-toggle-knob svg {
+  animation: ag-icon-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
