@@ -61,15 +61,27 @@ body {
 
 /* Header */
 .ag-topbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
   height: 60px;
   padding: 0 var(--space-5);
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   z-index: 40;
+}
+
+.ag-topbar-center {
+  display: flex;
+  justify-content: center;
+}
+
+.ag-topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .ag-topbar-left {
@@ -338,19 +350,20 @@ body {
   outline-offset: 2px;
 }
 
-/* Clean single-icon ThemeToggle in 60px header */
+.ag-topbar .ag-toggle-text {
+  display: none;
+}
+
 .ag-topbar .ag-toggle {
   height: 36px;
-  padding: 0 12px 0 6px;
+  padding: 0 6px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-subtle);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--ink-primary);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  justify-content: center;
   cursor: pointer;
 }
 
@@ -419,6 +432,11 @@ body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding: var(--space-5) var(--space-6);
+  background: linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 55%, #E4F7F3 100%);
+}
+
+[data-theme="dark"] .ag-shell-stage {
+  background: var(--bg-canvas);
 }
 
 .ag-shell-stage--cover {
@@ -427,6 +445,7 @@ body {
   flex-direction: column;
   justify-content: center;
   overflow-x: hidden;
+  background: #030A17 !important;
 }
 
 .ag-shell-stage--cover::before {
@@ -436,18 +455,11 @@ body {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(50% 45% at 18% 22%, rgba(0, 127, 120, 0.22), transparent 68%),
-    radial-gradient(45% 45% at 84% 78%, rgba(20, 43, 64, 0.16), transparent 70%),
-    radial-gradient(38% 38% at 72% 18%, rgba(44, 197, 188, 0.14), transparent 65%);
+    radial-gradient(50% 45% at 74% 46%, rgba(34, 211, 238, 0.16), transparent 64%),
+    radial-gradient(45% 45% at 18% 22%, rgba(0, 127, 120, 0.18), transparent 68%),
+    radial-gradient(45% 45% at 84% 82%, rgba(15, 31, 51, 0.35), transparent 70%);
   animation: ag-cover-mesh 14s ease-in-out infinite alternate;
   will-change: transform;
-}
-
-[data-theme="dark"] .ag-shell-stage--cover::before {
-  background:
-    radial-gradient(50% 45% at 18% 22%, rgba(44, 197, 188, 0.22), transparent 68%),
-    radial-gradient(45% 45% at 84% 78%, rgba(0, 127, 120, 0.20), transparent 70%),
-    radial-gradient(38% 38% at 72% 18%, rgba(56, 189, 248, 0.10), transparent 65%);
 }
 
 @keyframes ag-cover-mesh {
@@ -508,10 +520,45 @@ body {
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr) 180px;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-4);
   z-index: 30;
+}
+
+.ag-dock-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.ag-dock-bar {
+  width: 180px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.ag-dock-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 240ms ease;
+}
+
+.ag-dock-pct {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.ag-dock-ass-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
 }
 
 .ag-dock-left {
@@ -666,6 +713,42 @@ body {
   gap: var(--space-3);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.ag-qc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 14px;
+}
+
+.ag-qc-jump {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ag-qc-jump:hover,
+.ag-qc-jump:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+
+.ag-qc-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .ag-grid-2 {
