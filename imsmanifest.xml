@@ -43,6 +43,8 @@
       <file href="index.html" />
       <file href="assets/aptara-logo.svg" />
       <file href="assets/aptara-logo-reverse.svg" />
+      <file href="assets/flat/cover.png" />
+      <file href="assets/flat/cover-light.png" />
       <file href="css/tokens.css" />
       <file href="css/l2-components.css" />
       <file href="css/shell.css" />

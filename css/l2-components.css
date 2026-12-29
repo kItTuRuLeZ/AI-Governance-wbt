@@ -2447,7 +2447,9 @@
 .ed-midnight-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding-right: 56px;
   padding-bottom: var(--space-3);
 }
 
@@ -3438,4 +3440,13 @@
   background: var(--zone-amber-soft);
   border-color: var(--zone-amber-border);
   color: var(--zone-amber-ink);
+}
+
+
+[data-theme="light"] .ed-flat-cover-img--dark {
+  display: none;
+}
+
+[data-theme="dark"] .ed-flat-cover-img--light {
+  display: none;
 }

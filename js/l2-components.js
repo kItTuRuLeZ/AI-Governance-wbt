@@ -1187,9 +1187,14 @@
   function FlatCoverVisual() {
     return h('div', { className: 'ed-flat-cover-art', 'aria-hidden': 'true' },
       h('img', {
+        src: 'assets/flat/cover-light.png',
+        alt: '',
+        className: 'ed-flat-cover-img ed-flat-cover-img--light'
+      }),
+      h('img', {
         src: 'assets/flat/cover.png',
         alt: '',
-        className: 'ed-flat-cover-img'
+        className: 'ed-flat-cover-img ed-flat-cover-img--dark'
       })
     );
   }
