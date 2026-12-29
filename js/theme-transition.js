@@ -4,6 +4,7 @@
   var STORAGE_KEY = 'aigov.theme';
   var DURATION_MS = 700;
   var ICON_MS = 550;
+  var ICON_STEPS = 32;
 
   var animationsEnabled = true;
   var memoryTheme = null;
@@ -12,6 +13,7 @@
   var activeCleanup = null;
   var vtMaskSupportedCache = null;
   var lastTrace = null;
+  var iconMarkupCache = {};
 
   function clamp(x) {
     return Math.max(0, Math.min(1, x));
@@ -101,16 +103,27 @@
   function buildGrid(w, h, ox, oy) {
     var size = w < 600 ? 24 : w < 1000 ? 28 : 32;
     var far = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy)) || 1;
+    var half = size / 2;
+    var fullR = half + 0.35;
+    var fullD = (2 * fullR).toFixed(2);
     var cells = [];
     for (var y = 0; y < h; y += size) {
       for (var x = 0; x < w; x += size) {
-        var cx = x + size / 2;
-        var cy = y + size / 2;
+        var cx = x + half;
+        var cy = y + half;
         var dist = Math.min(1, Math.hypot(cx - ox, cy - oy) / far);
         var jitter = 0.5 + 0.5 * Math.sin(x * 71 + y * 39);
         var origin = ox >= x && ox < x + size && oy >= y && oy < y + size;
         var start = origin ? 0 : 0.64 * dist + 0.19 * jitter;
-        cells.push({ cx: cx, cy: cy, start: start, half: size / 2 });
+        var fx = (cx - fullR).toFixed(2);
+        var fy = (cy - fullR).toFixed(2);
+        cells.push({
+          cx: cx,
+          cy: cy,
+          start: start,
+          half: half,
+          fullSeg: 'M' + fx + ' ' + fy + 'h' + fullD + 'v' + fullD + 'h-' + fullD + 'Z'
+        });
       }
     }
     return cells;
@@ -124,7 +137,11 @@
       var c = cells[i];
       var u = (t - c.start) / 0.17;
       if (u <= 0) continue;
-      var r = c.half * ease(u) + (u >= 1 ? 0.35 : 0);
+      if (u >= 1 && c.fullSeg) {
+        path += c.fullSeg;
+        continue;
+      }
+      var r = c.half * ease(u);
       var x = (c.cx - r).toFixed(2);
       var y = (c.cy - r).toFixed(2);
       var d = (2 * r).toFixed(2);
@@ -167,6 +184,17 @@
       '<g opacity="' + rayOp + '" transform="rotate(' + rayRot + ' 17 17)">' + rays + '</g>' +
       '<circle cx="17" cy="17" r="' + sunR + '" fill="' + glyphColor + '" mask="url(#' + maskId + ')"/>' +
     '</svg>';
+  }
+
+  function getCachedIconRule(qStep) {
+    var key = String(qStep);
+    if (!iconMarkupCache[key]) {
+      var qVal = qStep / ICON_STEPS;
+      iconMarkupCache[key] = '::view-transition-image-pair(ag-theme-toggle-btn){background:' +
+        svgToDataUrl(buildToggleSVGMarkup(qVal, 'agvt-m-' + key)) +
+        ' center/34px 34px no-repeat !important;}';
+    }
+    return iconMarkupCache[key];
   }
 
   function updateToggleButtonDOM(btn, q) {
@@ -225,11 +253,10 @@
     intendedTheme = nextTheme;
     var goingDark = nextTheme === 'dark';
 
-    // Coalesce any active transition immediately, releasing only its own resources
     activeGen += 1;
     var gen = activeGen;
     if (activeCleanup) {
-      activeCleanup(false);
+      activeCleanup('interrupted');
       activeCleanup = null;
     }
 
@@ -243,13 +270,20 @@
       finalIconMs: null,
       finalMaskMs: null,
       finishedMs: null,
+      cleanupMs: null,
+      completionType: null,
       frameCount: 0,
-      iconUpdates: 0
+      iconUpdates: 0,
+      maxFrameGapMs: 0,
+      maskJsMs: 0,
+      iconJsMs: 0
     };
     lastTrace = trace;
 
     if (!animationsEnabled || prefersReducedMotion() || !supportsViewTransitionMask()) {
+      trace.completionType = prefersReducedMotion() ? 'reduced-motion' : 'fallback';
       runFallbackFade(nextTheme);
+      trace.cleanupMs = Math.round(performance.now() - clickNow);
       return;
     }
 
@@ -261,8 +295,10 @@
     var ox = rect.left + rect.width / 2;
     var oy = rect.top + rect.height / 2;
     var cells = buildGrid(w, h, ox, oy);
+    // Incremental cache: completed cells are appended once to completedPrefix
+    var completedPrefix = '';
+    var pendingCells = cells;
 
-    // Offscreen SVG clipPath in userSpaceOnUse
     var svgNS = 'http://www.w3.org/2000/svg';
     var svgHost = document.createElementNS(svgNS, 'svg');
     svgHost.setAttribute('aria-hidden', 'true');
@@ -300,16 +336,16 @@
       iconStyle.setAttribute('data-ag-vt-icon-style', String(gen));
     }
 
-    function setIconRule(q) {
-      var rule = '::view-transition-image-pair(ag-theme-toggle-btn){background:' +
-        svgToDataUrl(buildToggleSVGMarkup(q, 'agvt-m-' + gen)) +
-        ' center/34px 34px no-repeat !important;}';
+    function setIconStep(qStep) {
+      var t0 = performance.now();
+      var rule = getCachedIconRule(qStep);
       if (useAdopted && iconSheet) {
         iconSheet.replaceSync(rule);
       } else if (iconStyle) {
         iconStyle.textContent = rule;
       }
       trace.iconUpdates += 1;
+      trace.iconJsMs += performance.now() - t0;
     }
 
     if (buttonEl) {
@@ -327,8 +363,7 @@
       '::view-transition-image-pair(ag-theme-toggle-btn){isolation:auto !important;}' +
       'html[data-ag-vt-running="' + gen + '"] *,html[data-ag-vt-running="' + gen + '"] *::before,html[data-ag-vt-running="' + gen + '"] *::after{transition-property:none !important;}';
 
-    var startQ = goingDark ? 0 : 1;
-    setIconRule(startQ);
+    setIconStep(goingDark ? 0 : ICON_STEPS);
 
     document.documentElement.setAttribute('data-ag-vt-running', String(gen));
     document.head.appendChild(style);
@@ -343,14 +378,14 @@
     var transition = null;
     var cleaned = false;
 
-    function cleanup(isNaturalFinish) {
+    function cleanup(reason) {
       if (cleaned) return;
       cleaned = true;
       if (rafId) cancelAnimationFrame(rafId);
       if (rootAnim) {
         try { rootAnim.cancel(); } catch (e) {}
       }
-      if (!isNaturalFinish && transition && typeof transition.skipTransition === 'function') {
+      if (reason !== 'natural' && transition && typeof transition.skipTransition === 'function') {
         try { transition.skipTransition(); } catch (e) {}
       }
       window.removeEventListener('resize', onInterrupt);
@@ -372,15 +407,19 @@
       if (gen === activeGen) {
         applyThemeImmediate(intendedTheme);
       }
+      trace.completionType = trace.completionType || reason;
+      trace.cleanupMs = Math.round(performance.now() - clickNow);
+      trace.maskJsMs = Math.round(trace.maskJsMs * 100) / 100;
+      trace.iconJsMs = Math.round(trace.iconJsMs * 100) / 100;
       if (activeCleanup === cleanup) activeCleanup = null;
     }
 
     function onInterrupt() {
-      cleanup(false);
+      cleanup('interrupted');
     }
 
     function onVisibility() {
-      if (document.hidden) cleanup(false);
+      if (document.hidden) cleanup('interrupted');
     }
 
     activeCleanup = cleanup;
@@ -394,12 +433,15 @@
         applyThemeImmediate(intendedTheme);
       });
     } catch (e) {
-      cleanup(false);
+      cleanup('fallback');
       applyThemeImmediate(intendedTheme);
       return;
     }
 
     var lastIconStep = -1;
+    var iconFinalized = false;
+    var prevTickNow = null;
+
     transition.ready.then(function () {
       if (gen !== activeGen || cleaned) return;
       trace.readyMs = Math.round(performance.now() - clickNow);
@@ -411,28 +453,71 @@
       } catch (e) { /* fallback to CSS duration */ }
 
       var startTime = performance.now();
+      prevTickNow = startTime;
       function tick(now) {
         if (gen !== activeGen || cleaned) return;
         if (prefersReducedMotion()) {
-          cleanup(false);
+          cleanup('reduced-motion');
           return;
         }
+        var gap = now - prevTickNow;
+        if (gap > trace.maxFrameGapMs) trace.maxFrameGapMs = Math.round(gap);
+        prevTickNow = now;
+
         var elapsed = now - startTime;
         trace.frameCount += 1;
-        var d = maskAt(cells, elapsed, w, h);
+
+        var m0 = performance.now();
+        var t = clamp(elapsed / DURATION_MS);
+        var d;
+        if (t >= 1) {
+          d = 'M0 0H' + w + 'V' + h + 'H0Z';
+        } else {
+          var nextPending = [];
+          var growing = '';
+          for (var i = 0; i < pendingCells.length; i++) {
+            var c = pendingCells[i];
+            var u = (t - c.start) / 0.17;
+            if (u <= 0) {
+              nextPending.push(c);
+            } else if (u >= 1) {
+              completedPrefix += c.fullSeg;
+            } else {
+              var r = c.half * ease(u);
+              var x = (c.cx - r).toFixed(2);
+              var y = (c.cy - r).toFixed(2);
+              var sz = (2 * r).toFixed(2);
+              growing += 'M' + x + ' ' + y + 'h' + sz + 'v' + sz + 'h-' + sz + 'Z';
+              nextPending.push(c);
+            }
+          }
+          pendingCells = nextPending;
+          d = (completedPrefix + growing) || 'M0 0Z';
+        }
         clipPathEl.setAttribute('d', d);
+        trace.maskJsMs += performance.now() - m0;
+
         if (trace.firstMaskMs === null && d !== 'M0 0Z') {
           trace.firstMaskMs = Math.round(now - clickNow);
         }
 
-        var p = ease(elapsed / ICON_MS);
-        var step = Math.round(p * 32);
-        if (step !== lastIconStep) {
-          lastIconStep = step;
-          var q = goingDark ? p : 1 - p;
-          setIconRule(q);
-          if (p >= 1 && trace.finalIconMs === null) {
+        if (!iconFinalized) {
+          if (elapsed >= ICON_MS) {
+            iconFinalized = true;
+            var endStep = goingDark ? ICON_STEPS : 0;
+            if (lastIconStep !== endStep) {
+              lastIconStep = endStep;
+              setIconStep(endStep);
+            }
             trace.finalIconMs = Math.round(now - clickNow);
+          } else {
+            var p = ease(elapsed / ICON_MS);
+            var q = goingDark ? p : 1 - p;
+            var qStep = Math.round(q * ICON_STEPS);
+            if (qStep !== lastIconStep) {
+              lastIconStep = qStep;
+              setIconStep(qStep);
+            }
           }
         }
 
@@ -446,14 +531,14 @@
       }
       rafId = requestAnimationFrame(tick);
     }).catch(function () {
-      cleanup(false);
+      cleanup('interrupted');
     });
 
     transition.finished.then(function () {
       trace.finishedMs = Math.round(performance.now() - clickNow);
-      cleanup(true);
+      cleanup('natural');
     }).catch(function () {
-      cleanup(false);
+      cleanup('interrupted');
     });
   }
 
