@@ -1,9 +1,10 @@
 /* ==========================================================================
    AI Governance Training — Hardened SCORM 1.2 / 2004 & Standalone Adapter
-   - Supports explicit Moodle SCORM 1.2 mode (data-lms-mode="scorm12" or ?lms=scorm12)
-   - Single lifecycle per document: idle -> initializing -> active | failed -> finished
-   - Checks string "false" returns, LMSGetLastError, 4096-char suspend_data limit
-   - Retains pending snapshot on write/commit failure with accessible retry
+   - Explicit Moodle SCORM 1.2 mode (data-lms-mode="scorm12" or ?lms=scorm12)
+   - Single lifecycle: idle -> initializing -> active | failed -> finished
+   - Reconciles saved pass + certificate record on reopen without re-scoring
+   - Blocks all writes (including exit) while corrupt/read-error recovery is open
+   - Enforces 4,096-char SCORM 1.2 suspend_data limit and checks "false" returns
    ========================================================================== */
 
 (function (global) {
@@ -18,11 +19,15 @@
   var lifecycleState = 'idle'; // idle | initializing | active | failed | finished
   var lessonMode = 'normal';   // normal | browse | review
   var cachedLearnerName = null;
+  var initialLmsStatus = '';
+  var initialLmsScoreRaw = null;
   var lastError = null;
+  var writeBlockedReason = null; // null | 'corrupt_suspend' | 'read_error' | 'reconcile_mismatch'
   var saveStateStatus = { ok: true, pending: false, error: null, oversized: false };
   var pendingSnapshot = null;
   var pendingScorePayload = null;
   var completionCommitted = false;
+  var scoreCommitted = false;
   var listeners = [];
   var lifecycleBound = false;
 
@@ -103,7 +108,7 @@
     if (lifecycleBound) return;
     lifecycleBound = true;
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && lifecycleState === 'active') {
+      if (document.hidden && lifecycleState === 'active' && !writeBlockedReason) {
         flushPending();
       }
     });
@@ -137,6 +142,10 @@
           var mode2004 = String(api2004.GetValue('cmi.mode') || 'normal').toLowerCase();
           lessonMode = (mode2004 === 'browse' || mode2004 === 'review') ? mode2004 : 'normal';
           var cStatus = String(api2004.GetValue('cmi.completion_status') || '');
+          var sStatus = String(api2004.GetValue('cmi.success_status') || '');
+          initialLmsStatus = sStatus === 'passed' ? 'passed' : (sStatus === 'failed' ? 'failed' : cStatus);
+          var rawS2 = String(api2004.GetValue('cmi.score.raw') || '').trim();
+          initialLmsScoreRaw = rawS2 !== '' && !isNaN(Number(rawS2)) ? Number(rawS2) : null;
           if (lessonMode === 'normal' && (!cStatus || cStatus === 'unknown' || cStatus === 'not attempted')) {
             if (!isScormTrue(api2004.SetValue('cmi.completion_status', 'incomplete'))) {
               readApiError(true, 'SetValue(cmi.completion_status)');
@@ -174,12 +183,23 @@
         var errCode = api12.LMSGetLastError ? String(api12.LMSGetLastError()) : '0';
         if (!status && errCode !== '0') {
           readApiError(false, 'LMSGetValue(cmi.core.lesson_status)');
-        } else if (lessonMode === 'normal' && (!status || status === 'not attempted')) {
-          if (!isScormTrue(api12.LMSSetValue('cmi.core.lesson_status', 'incomplete')) ||
-              !isScormTrue(api12.LMSCommit(''))) {
-            readApiError(false, 'InitIncomplete');
+          writeBlockedReason = 'read_error';
+        } else {
+          initialLmsStatus = status;
+          if (lessonMode === 'normal' && (!status || status === 'not attempted')) {
+            if (!isScormTrue(api12.LMSSetValue('cmi.core.lesson_status', 'incomplete')) ||
+                !isScormTrue(api12.LMSCommit(''))) {
+              readApiError(false, 'InitIncomplete');
+            } else {
+              initialLmsStatus = 'incomplete';
+            }
           }
         }
+        try {
+          var rawS12 = String(api12.LMSGetValue('cmi.core.score.raw') || '').trim();
+          initialLmsScoreRaw = rawS12 !== '' && !isNaN(Number(rawS12)) ? Number(rawS12) : null;
+        } catch (eScore) { initialLmsScoreRaw = null; }
+
         var rawName = '';
         try {
           rawName = api12.LMSGetValue('cmi.core.student_name') || '';
@@ -200,7 +220,6 @@
       return false;
     }
 
-    // Standalone web launch
     lifecycleState = 'idle';
     emitStatus();
     return false;
@@ -208,9 +227,10 @@
 
   function compactStateForLimit(state) {
     var copy = Object.assign({}, state);
+    delete copy._corruptOrError;
+    delete copy._reconcileConflict;
     var json = JSON.stringify(copy);
     if (json.length <= SUSPEND_LIMIT_12) return json;
-    // Drop non-essential transient response details before failing
     var trimmed = Object.assign({}, copy);
     if (trimmed.kcResponses) {
       var slimKc = {};
@@ -220,14 +240,52 @@
           slimKc[k] = {
             c: item.choice !== undefined ? item.choice : undefined,
             ch: item.chosen !== undefined ? item.chosen : undefined,
+            p: item.placements !== undefined ? item.placements : undefined,
+            a: item.attempts !== undefined ? item.attempts : undefined,
             s: item.submitted ? 1 : 0
           };
         }
       });
       trimmed.kcResponses = slimKc;
     }
-    json = JSON.stringify(trimmed);
-    return json;
+    return JSON.stringify(trimmed);
+  }
+
+  function reconcileSavedPass(parsed) {
+    var hasValidPassRecord = Boolean(
+      parsed &&
+      typeof parsed.passedAssessmentScore === 'number' &&
+      parsed.passedAssessmentScore >= 88 &&
+      parsed.completionRecord &&
+      parsed.completionRecord.issuedAt &&
+      parsed.completionRecord.certificateId
+    );
+    var lmsSaysPassed = initialLmsStatus === 'passed' ||
+      (initialLmsStatus === 'completed' && initialLmsScoreRaw !== null && initialLmsScoreRaw >= 88);
+
+    if (lmsSaysPassed && hasValidPassRecord) {
+      completionCommitted = true;
+      scoreCommitted = true;
+      return false;
+    }
+    if (!lmsSaysPassed && !hasValidPassRecord) {
+      if (initialLmsStatus === 'failed' || (typeof parsed.score === 'number' && parsed.score < 88)) {
+        scoreCommitted = true;
+      }
+      return false;
+    }
+    // Partial / mismatched pass state between LMS status and suspend_data
+    // If suspend_data has a valid pass record and LMS status is empty/incomplete, or vice-versa:
+    if (lmsSaysPassed && !hasValidPassRecord) {
+      writeBlockedReason = 'reconcile_mismatch';
+      return true;
+    }
+    if (!lmsSaysPassed && hasValidPassRecord) {
+      // Suspend data has a pass record that LMS didn't mark passed yet; keep un-committed until retried/resolved
+      completionCommitted = false;
+      return false;
+    }
+    return false;
   }
 
   function loadState() {
@@ -256,19 +314,37 @@
           : (api12.LMSGetLastError ? String(api12.LMSGetLastError()) : '0');
         if (!rawSuspend && err !== '0') {
           readApiError(Boolean(api2004), 'GetValue(cmi.suspend_data)');
+          writeBlockedReason = 'read_error';
+          emitStatus();
           return Object.assign({}, defaultState, { _corruptOrError: true });
         }
         if (rawSuspend) {
           var parsed = JSON.parse(rawSuspend);
-          if (parsed && typeof parsed === 'object') {
-            return Object.assign({}, defaultState, parsed);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Malformed suspend_data object');
           }
+          writeBlockedReason = null;
+          var merged = Object.assign({}, defaultState, parsed);
+          var mismatch = reconcileSavedPass(merged);
+          if (mismatch) merged._reconcileConflict = true;
+          emitStatus();
+          return merged;
         }
+        // Empty suspend_data on a passed LMS status is a mismatch
+        if (initialLmsStatus === 'passed') {
+          writeBlockedReason = 'reconcile_mismatch';
+          emitStatus();
+          return Object.assign({}, defaultState, { _reconcileConflict: true });
+        }
+        writeBlockedReason = null;
+        emitStatus();
+        return defaultState;
       } catch (e) {
-        lastError = { op: 'ParseSuspendData', code: 'INVALID_JSON', message: 'Saved LMS progress data was malformed.' };
+        lastError = { op: 'ParseSuspendData', code: 'INVALID_JSON', message: 'Saved LMS progress data was damaged or unreadable.' };
+        writeBlockedReason = 'corrupt_suspend';
+        emitStatus();
         return Object.assign({}, defaultState, { _corruptOrError: true });
       }
-      return defaultState;
     }
 
     if (isExplicitScorm12Mode()) {
@@ -286,6 +362,7 @@
   }
 
   function writeScormSnapshot(state, scorePayload) {
+    if (writeBlockedReason) return false;
     if (lifecycleState !== 'active' || (!api2004 && !api12)) return true;
     if (lessonMode !== 'normal') return true;
 
@@ -324,7 +401,10 @@
           emitStatus();
           return false;
         }
-        if (scorePayload && scorePayload.passed) completionCommitted = true;
+        if (scorePayload) {
+          scoreCommitted = true;
+          if (scorePayload.passed) completionCommitted = true;
+        }
         saveStateStatus = { ok: true, pending: false, oversized: false, error: null };
         emitStatus();
         return true;
@@ -346,7 +426,10 @@
           emitStatus();
           return false;
         }
-        if (scorePayload && scorePayload.passed) completionCommitted = true;
+        if (scorePayload) {
+          scoreCommitted = true;
+          if (scorePayload.passed) completionCommitted = true;
+        }
         saveStateStatus = { ok: true, pending: false, oversized: false, error: null };
         emitStatus();
         return true;
@@ -361,9 +444,9 @@
   }
 
   function saveState(state) {
+    if (writeBlockedReason) return false;
     pendingSnapshot = state;
     if (api2004 || api12 || isExplicitScorm12Mode()) {
-      // Never write full course state to localStorage in LMS mode
       return writeScormSnapshot(state, pendingScorePayload);
     }
     try {
@@ -379,21 +462,26 @@
   }
 
   function reportCompletion(score, passMark) {
+    if (writeBlockedReason) return false;
     var numericScore = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
     var passed = numericScore >= (passMark || 88);
     pendingScorePayload = { score: numericScore, passed: passed };
     if (api2004 || api12 || isExplicitScorm12Mode()) {
       return writeScormSnapshot(pendingSnapshot || {}, pendingScorePayload);
     }
+    scoreCommitted = true;
+    if (passed) completionCommitted = true;
     return true;
   }
 
   function flushPending() {
+    if (writeBlockedReason) return false;
     if (!pendingSnapshot) return true;
     return writeScormSnapshot(pendingSnapshot, pendingScorePayload);
   }
 
   function retrySave() {
+    if (writeBlockedReason) return false;
     if (lifecycleState === 'failed' && isExplicitScorm12Mode()) {
       lifecycleState = 'idle';
       if (!init()) return false;
@@ -407,10 +495,24 @@
     return init();
   }
 
+  function clearRecoveryBlock(resetFresh) {
+    writeBlockedReason = null;
+    lastError = null;
+    if (resetFresh) {
+      pendingSnapshot = null;
+      pendingScorePayload = null;
+      completionCommitted = false;
+      scoreCommitted = false;
+    }
+    emitStatus();
+  }
+
   function resetStatus() {
+    if (writeBlockedReason) return false;
     pendingScorePayload = null;
     completionCommitted = false;
-    if (lessonMode !== 'normal') return;
+    scoreCommitted = false;
+    if (lessonMode !== 'normal') return true;
     try {
       if (api2004 && typeof api2004.SetValue === 'function') {
         api2004.SetValue('cmi.completion_status', 'incomplete');
@@ -422,6 +524,7 @@
         api12.LMSCommit('');
       }
     } catch (e) { /* ignore */ }
+    return true;
   }
 
   function finish() {
@@ -429,21 +532,41 @@
     lifecycleState = 'finished';
     try {
       if (api2004 && typeof api2004.Terminate === 'function') {
-        if (pendingSnapshot && lessonMode === 'normal') {
-          api2004.SetValue('cmi.suspend_data', compactStateForLimit(pendingSnapshot));
-          api2004.SetValue('cmi.exit', completionCommitted ? '' : 'suspend');
+        if (!writeBlockedReason && pendingSnapshot && lessonMode === 'normal') {
+          var s2004 = compactStateForLimit(pendingSnapshot);
+          if (isScormTrue(api2004.SetValue('cmi.suspend_data', s2004))) {
+            api2004.SetValue('cmi.exit', completionCommitted ? '' : 'suspend');
+          }
+          if (!isScormTrue(api2004.Commit(''))) {
+            readApiError(true, 'FinishCommit2004');
+          }
         }
-        api2004.Commit('');
-        api2004.Terminate('');
+        if (!isScormTrue(api2004.Terminate(''))) {
+          readApiError(true, 'Terminate2004');
+        }
       } else if (api12 && typeof api12.LMSFinish === 'function') {
-        if (pendingSnapshot && lessonMode === 'normal') {
-          api12.LMSSetValue('cmi.suspend_data', compactStateForLimit(pendingSnapshot));
-          api12.LMSSetValue('cmi.core.exit', completionCommitted ? '' : 'suspend');
+        if (!writeBlockedReason && pendingSnapshot && lessonMode === 'normal') {
+          var s12 = compactStateForLimit(pendingSnapshot);
+          if (s12.length <= SUSPEND_LIMIT_12) {
+            if (!isScormTrue(api12.LMSSetValue('cmi.suspend_data', s12)) ||
+                !isScormTrue(api12.LMSSetValue('cmi.core.lesson_location', String(pendingSnapshot.currentIndex || 0))) ||
+                !isScormTrue(api12.LMSSetValue('cmi.core.exit', completionCommitted ? '' : 'suspend'))) {
+              readApiError(false, 'FinishSet12');
+            }
+          } else {
+            lastError = { op: 'FinishSize12', code: 'OVERSIZED', message: 'Suspend data exceeded 4,096 chars on exit.' };
+          }
+          if (!isScormTrue(api12.LMSCommit(''))) {
+            readApiError(false, 'FinishCommit12');
+          }
         }
-        api12.LMSCommit('');
-        api12.LMSFinish('');
+        if (!isScormTrue(api12.LMSFinish(''))) {
+          readApiError(false, 'LMSFinish');
+        }
       }
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      readApiError(Boolean(api2004), 'FinishException');
+    }
     emitStatus();
   }
 
@@ -458,7 +581,9 @@
       isScorm12Mode: isExplicitScorm12Mode(),
       isLMSConnected: Boolean(api2004 || api12),
       scormVersion: api2004 ? '2004' : (api12 ? '1.2' : null),
+      writeBlockedReason: writeBlockedReason,
       saveStatus: Object.assign({}, saveStateStatus),
+      scoreCommitted: scoreCommitted,
       completionCommitted: completionCommitted,
       lastError: lastError ? Object.assign({}, lastError) : null
     };
@@ -473,6 +598,7 @@
     flushPending: flushPending,
     retrySave: retrySave,
     retryConnection: retryConnection,
+    clearRecoveryBlock: clearRecoveryBlock,
     resetStatus: resetStatus,
     finish: finish,
     getLearnerName: getLearnerName,
@@ -489,6 +615,7 @@
       return null;
     },
     isLMSConnected: function () { return Boolean(api2004 || api12); },
+    isScoreCommitted: function () { return scoreCommitted || !Boolean(api2004 || api12); },
     isCompletionCommitted: function () { return completionCommitted || !Boolean(api2004 || api12); }
   };
 })(window);

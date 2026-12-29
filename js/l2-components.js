@@ -258,6 +258,7 @@
         return nextPlacements;
       });
       setSelectedId(null);
+      if (p.onPlacementChange) p.onPlacementChange(nextPlacements);
       var nextPlaced = Object.keys(nextPlacements || {}).length;
       if (zoneId) {
         var zObj = zones.filter(function (z) { return z.id === zoneId; })[0];
@@ -605,13 +606,7 @@
                 type: 'button',
                 className: 'ag-btn ag-btn-secondary',
                 onClick: function () { setRetryCount(function (c) { return c + 1; }); }
-              }, 'Retry player'),
-              p.externalUrl && h('a', {
-                href: p.externalUrl,
-                target: '_blank',
-                rel: 'noopener noreferrer',
-                className: 'ag-btn ag-btn-secondary'
-              }, 'Open in Wistia')
+              }, 'Retry player')
             )
           ),
           h('div', {
@@ -648,16 +643,10 @@
           className: 'ag-video-tr-btn',
           'aria-expanded': transcriptOpen,
           onClick: function () { setTranscriptOpen(function (v) { return !v; }); }
-        }, transcriptOpen ? 'Hide transcript' : 'Transcript'),
-        p.externalUrl && h('a', {
-          href: p.externalUrl,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          className: 'ag-video-ext'
-        }, 'Open in Wistia')
+        }, transcriptOpen ? 'Hide transcript' : 'Transcript')
       ),
       status === 'unavailable' && h('p', { className: 'ag-video-locked-note', role: 'status', 'aria-live': 'polite' },
-        'Continue remains locked until this video finishes playing in the embedded player. Use Retry player if your network blocked the embed.'
+        'The video couldn\u2019t load. Select Retry player or read the transcript. If playback remains unavailable, contact your training team for help completing this lesson.'
       ),
       transcriptOpen && p.transcript && h('div', { className: 'ag-video-transcript', role: 'region', 'aria-label': (p.title || 'Video') + ' transcript' },
         h('p', { className: 'ag-video-transcript-body' }, p.transcript),

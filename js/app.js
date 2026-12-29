@@ -64,6 +64,10 @@
         return;
       }
       if (screen.type !== 'check' && screen.id !== 's04-zones-sort') return;
+      if (resumeAssessment && screen.id === 's04-zones-sort') {
+        // Keep in-progress LMS sorting placements across sessions
+        return;
+      }
       var responseId = screen.id === 's04-zones-sort' ? 'sort-l3' : screen.checkId;
       if (responseId) delete state.kcResponses[responseId];
       // Reset practice presentation without discarding earned navigation access.
@@ -158,8 +162,11 @@
     var [resumePromptOpen, setResumePromptOpen] = useState(false);
     var [quickCardOpen, setQuickCardOpen] = useState(false);
     var [reviewerMode, setReviewerMode] = useState(false);
+    var [recoveryRequired, setRecoveryRequired] = useState(function () {
+      return Boolean(saved._corruptOrError || saved._reconcileConflict);
+    });
     var [lmsDiag, setLmsDiag] = useState(function () {
-      return Storage.getDiagnostics ? Storage.getDiagnostics() : { lifecycleState: 'idle', saveStatus: { ok: true }, completionCommitted: true };
+      return Storage.getDiagnostics ? Storage.getDiagnostics() : { lifecycleState: 'idle', saveStatus: { ok: true }, scoreCommitted: true, completionCommitted: true };
     });
 
     useEffect(function () {
@@ -183,9 +190,11 @@
     var currentTopicIdx = Course.topics.findIndex(function (t) { return t.id === screen.topicId; });
     var currentTopic = Course.topics[currentTopicIdx] || Course.topics[0];
 
-    // Persist state on change
+    // Persist state on change (blocked while damaged-record recovery is open)
     useEffect(function () {
+      if (recoveryRequired) return;
       Storage.saveState({
+        v: 2,
         currentIndex: currentIndex,
         maxReachedIndex: maxReachedIndex,
         completedScreens: completedScreens,
@@ -199,7 +208,7 @@
         learnerName: learnerName,
         quizSeed: quizSeed
       });
-    }, [currentIndex, maxReachedIndex, completedScreens, videoCompletions, gateProgress, answers, kcResponses, score, passedAssessmentScore, completionRecord, learnerName, quizSeed]);
+    }, [recoveryRequired, currentIndex, maxReachedIndex, completedScreens, videoCompletions, gateProgress, answers, kcResponses, score, passedAssessmentScore, completionRecord, learnerName, quizSeed]);
 
     // Sync theme changes made by ThemeToggle into localStorage
     useEffect(function () {
@@ -606,7 +615,10 @@
       learnerName: learnerName,
       setLearnerName: function (val) { setLearnerName(String(val || '')); },
       isLMSNameLocked: Boolean(lmsLearnerName),
-      lmsCompletionCommitted: Storage.isCompletionCommitted ? Storage.isCompletionCommitted() : true,
+      lmsScoreCommitted: lmsDiag ? (lmsDiag.scoreCommitted || !isLMS) : true,
+      lmsCompletionCommitted: lmsDiag ? (lmsDiag.completionCommitted || !isLMS) : true,
+      lmsSaveOk: lmsDiag && lmsDiag.saveStatus ? lmsDiag.saveStatus.ok : true,
+      lmsWriteBlocked: Boolean(lmsDiag && lmsDiag.writeBlockedReason),
       retryLMSSave: function () { return Storage.retrySave ? Storage.retrySave() : true; },
       openCertificate: function (overrideName) {
         if (!assessmentPassed || !window.AIGovCertificate) return;
@@ -889,6 +901,50 @@
           h('div', { className: 'ag-resume-actions' },
             h(G.Button, { variant: 'secondary', onClick: restartCourse }, 'Start from beginning'),
             h(G.Button, { variant: 'primary', onClick: function () { setResumePromptOpen(false); } }, 'Resume course')
+          )
+        )
+      ),
+
+      recoveryRequired && h('div', {
+        className: 'ag-modal-backdrop ag-resume-backdrop',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'ag-recovery-title'
+      },
+        h('div', { className: 'ag-modal ag-resume-modal' },
+          h('span', { className: 'ag-eyebrow' }, 'LMS progress recovery'),
+          h('h2', { id: 'ag-recovery-title', className: 'ag-h2', style: { margin: '4px 0 8px' } }, 'Saved progress could not be verified'),
+          h('p', { style: { margin: '0 0 18px', color: 'var(--ink-muted)' } },
+            'Your previously saved LMS data was unreadable or mismatched with your LMS status. Automatic writes are paused so your original record is preserved. Retry reading your saved record, or choose Start fresh to reset.'
+          ),
+          h('div', { className: 'ag-resume-actions' },
+            h(G.Button, {
+              variant: 'secondary',
+              onClick: function () {
+                if (Storage.clearRecoveryBlock) Storage.clearRecoveryBlock(true);
+                setRecoveryRequired(false);
+                restartCourse();
+              }
+            }, 'Start fresh'),
+            h(G.Button, {
+              variant: 'primary',
+              onClick: function () {
+                var reloaded = Storage.loadState();
+                if (!reloaded._corruptOrError && !reloaded._reconcileConflict) {
+                  setCurrentIndex(Math.min(Math.max(0, reloaded.currentIndex || 0), Course.screens.length - 1));
+                  setMaxReachedIndex(Math.min(Math.max(0, reloaded.maxReachedIndex || 0), Course.screens.length - 1));
+                  setCompletedScreens(reloaded.completedScreens || {});
+                  setVideoCompletions(reloaded.videoCompletions || {});
+                  setGateProgress(reloaded.gateProgress || {});
+                  setAnswers(reloaded.answers || {});
+                  setKcResponses(reloaded.kcResponses || {});
+                  setScore(validPercent(reloaded.score) ? reloaded.score : null);
+                  setPassedAssessmentScore(validPercent(reloaded.passedAssessmentScore) ? reloaded.passedAssessmentScore : null);
+                  setCompletionRecord(reloaded.completionRecord || null);
+                  setRecoveryRequired(false);
+                }
+              }
+            }, 'Retry read')
           )
         )
       )
