@@ -498,6 +498,8 @@
 
     var stState = useState(p.initialCompleted ? 'completed' : 'loading'), status = stState[0], setStatus = stState[1];
     var retryState = useState(0), retryCount = retryState[0], setRetryCount = retryState[1];
+    var trOpenState = useState(false), transcriptOpen = trOpenState[0], setTranscriptOpen = trOpenState[1];
+    var timeoutMs = Number(p.timeoutMs) > 0 ? Number(p.timeoutMs) : 12000;
 
     useEffect(function () {
       if (!p.embedUrl || !p.videoId) return;
@@ -552,7 +554,7 @@
 
       var timer = setTimeout(function () {
         if (!disposed && !ready && !completed) setStatus('unavailable');
-      }, 7500);
+      }, timeoutMs);
 
       if (!document.querySelector('script[data-wistia-e-v1]') || retryCount > 0) {
         var existing = document.querySelector('script[data-wistia-e-v1]');
@@ -633,7 +635,7 @@
           }, p.meta)
         ),
       h('div', { className: 'ag-video-meta-bar' },
-        h('span', { className: 'ag-video-status-pill is-' + status },
+        h('span', { className: 'ag-video-status-pill is-' + status, role: 'status', 'aria-live': 'polite' },
           h(G.Icon, { name: status === 'completed' ? 'check' : (status === 'unavailable' ? 'alert' : 'play'), size: 12 }),
           statusLabel
         ),
@@ -641,12 +643,34 @@
           h(G.Icon, { name: 'clock', size: 12 }),
           p.duration
         ),
+        p.transcript && h('button', {
+          type: 'button',
+          className: 'ag-video-tr-btn',
+          'aria-expanded': transcriptOpen,
+          onClick: function () { setTranscriptOpen(function (v) { return !v; }); }
+        }, transcriptOpen ? 'Hide transcript' : 'Transcript'),
         p.externalUrl && h('a', {
           href: p.externalUrl,
           target: '_blank',
           rel: 'noopener noreferrer',
           className: 'ag-video-ext'
         }, 'Open in Wistia')
+      ),
+      status === 'unavailable' && h('p', { className: 'ag-video-locked-note', role: 'status', 'aria-live': 'polite' },
+        'Continue remains locked until this video finishes playing in the embedded player. Use Retry player if your network blocked the embed.'
+      ),
+      transcriptOpen && p.transcript && h('div', { className: 'ag-video-transcript', role: 'region', 'aria-label': (p.title || 'Video') + ' transcript' },
+        h('p', { className: 'ag-video-transcript-body' }, p.transcript),
+        h('div', { className: 'ag-video-transcript-gate' },
+          p.allowTranscriptCompletion
+            ? h('button', {
+              type: 'button',
+              className: 'ag-btn ag-btn-secondary',
+              disabled: status === 'completed',
+              onClick: function () { if (onCompleteRef.current) onCompleteRef.current(); }
+            }, status === 'completed' ? 'Completed' : 'Confirm transcript review')
+            : h('span', { className: 'ag-video-tr-disabled' }, 'Alternative completion via transcript requires policy owner approval.')
+        )
       )
     );
   }

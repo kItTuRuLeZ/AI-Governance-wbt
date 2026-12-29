@@ -158,6 +158,16 @@
     var [resumePromptOpen, setResumePromptOpen] = useState(false);
     var [quickCardOpen, setQuickCardOpen] = useState(false);
     var [reviewerMode, setReviewerMode] = useState(false);
+    var [lmsDiag, setLmsDiag] = useState(function () {
+      return Storage.getDiagnostics ? Storage.getDiagnostics() : { lifecycleState: 'idle', saveStatus: { ok: true }, completionCommitted: true };
+    });
+
+    useEffect(function () {
+      if (!Storage.onStatusChange) return undefined;
+      return Storage.onStatusChange(function (snap) {
+        setLmsDiag(snap);
+      });
+    }, []);
 
     var stageRef = useRef(null);
     var headingFocusRef = useRef(null);
@@ -397,6 +407,7 @@
 
     function recordAssessment(qId, isCorrect, totalQuestions, response) {
       if (assessmentPassed) return;
+      if (Object.prototype.hasOwnProperty.call(answers, qId) && typeof answers[qId] === 'boolean') return;
       var next = Object.assign({}, answers);
       next[qId] = Boolean(isCorrect);
       var canonicalIds = getCanonicalQuizIds();
@@ -595,8 +606,11 @@
       learnerName: learnerName,
       setLearnerName: function (val) { setLearnerName(String(val || '')); },
       isLMSNameLocked: Boolean(lmsLearnerName),
+      lmsCompletionCommitted: Storage.isCompletionCommitted ? Storage.isCompletionCommitted() : true,
+      retryLMSSave: function () { return Storage.retrySave ? Storage.retrySave() : true; },
       openCertificate: function (overrideName) {
         if (!assessmentPassed || !window.AIGovCertificate) return;
+        if (Storage.isLMSConnected() && Storage.isCompletionCommitted && !Storage.isCompletionCommitted()) return;
         var activeRecord = completionRecord;
         if (!activeRecord || !activeRecord.issuedAt || !activeRecord.certificateId) return;
         var nameToUse = String(overrideName != null ? overrideName : learnerName).replace(/\s+/g, ' ').trim();
@@ -609,7 +623,25 @@
       L2: window.AIGovL2
     };
 
+    var showConnErr = lmsDiag && lmsDiag.lifecycleState === 'failed';
+    var showSaveErr = lmsDiag && lmsDiag.saveStatus && !lmsDiag.saveStatus.ok;
+
     return h('div', { className: 'ag-shell' + (isMidnight ? ' ag-shell--cover' : '') },
+      (showConnErr || showSaveErr) && h('div', { className: 'ag-lms-banner', role: 'alert' },
+        h('span', { className: 'ag-lms-banner-msg' },
+          showConnErr
+            ? 'Unable to connect to the LMS SCORM 1.2 player. Check your connection and retry.'
+            : (lmsDiag.saveStatus.error || 'Your progress hasn\u2019t been saved. Check your connection and retry.')
+        ),
+        h('button', {
+          type: 'button',
+          className: 'ag-lms-banner-btn',
+          onClick: function () {
+            if (showConnErr && Storage.retryConnection) Storage.retryConnection();
+            else if (Storage.retrySave) Storage.retrySave();
+          }
+        }, showConnErr ? 'Retry connection' : 'Retry save')
+      ),
       isMidnight && h('div', { className: 'ag-cover-theme-slot' },
         h(G.ThemeToggle, null)
       ),

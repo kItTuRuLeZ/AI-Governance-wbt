@@ -969,3 +969,43 @@ body {
     background: radial-gradient(ellipse 68% 95% at 100% 0%,#06565A,transparent 78%),radial-gradient(ellipse 76% 95% at 0% 100%,#143D66,transparent 75%),#071929;
   }
 }
+
+
+/* LMS Connection & Save Error Banner */
+.ag-lms-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(640px, calc(100vw - 24px));
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: #7F1D1D;
+  color: #FFFFFF;
+  border: 1px solid #FCA5A5;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ag-lms-banner-btn {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #FFFFFF;
+  background: #FFFFFF;
+  color: #7F1D1D;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ag-lms-banner-btn:focus-visible {
+  outline: 2px solid #FFCF46;
+  outline-offset: 2px;
+}

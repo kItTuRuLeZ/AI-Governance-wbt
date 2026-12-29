@@ -430,10 +430,13 @@
               slotId: 'wistia-video-1',
               videoId: '27btnu391w',
               embedUrl: 'https://fast.wistia.net/embed/iframe/27btnu391w',
-              posterUrl: 'assets/flat/cover.png',
+              posterUrl: 'assets/flat/cover.svg',
               duration: '0:47',
               onComplete: ctx.markVideoComplete,
               externalUrl: 'https://aptaracorp.wistia.com/s/9ld93l230k1dkfg',
+              timeoutMs: 12000,
+              allowTranscriptCompletion: false,
+              transcript: 'Welcome. AI can help us design better training, faster. But it also touches on things we must protect: our clients\u2019 confidential material, learners\u2019 personal data and the accuracy of what we deliver. This course covers how to apply the AI Governance Policy and AI Risk Tiering Tool across Green, Amber, and Red zones, protect client IP, verify human review, and report incidents within 24 hours.',
               title: 'Introduction: Why AI Governance Matters',
               meta: '47 seconds · Policy Section 1',
               segments: [
@@ -1424,6 +1427,9 @@
               duration: '0:52',
               onComplete: ctx.markVideoComplete,
               externalUrl: 'https://aptaracorp.wistia.com/s/8k88r0nlhgx9a9a',
+              timeoutMs: 12000,
+              allowTranscriptCompletion: false,
+              transcript: 'Course summary: Before using any AI tool, ask three questions\u2014is the tool approved, what data is involved, and who will see the output. Follow the 6-step check and the 16-question AI Risk Tiering Tool for real project work. Never place Red-zone data in unapproved tools, always document human review on Amber deliverables, and report any suspected incident immediately and within 24 hours.',
               title: 'Course Summary: Using AI Safely Every Day',
               meta: '52 seconds · All policy sections',
               segments: [
@@ -1738,10 +1744,13 @@
         var passed = isComplete && res.status === 'passed';
         var isFailed = isComplete && res.status === 'failed';
         var isLMS = Boolean(global.AIGovStorage && global.AIGovStorage.isLMSConnected());
+        var lmsSaved = !isLMS || Boolean(ctx.lmsCompletionCommitted);
         var statusMsg = !isComplete
           ? 'Complete all 8 assessment questions to view your score and completion status.'
           : isLMS
-            ? 'Your progress and assessment score have been recorded in your LMS.'
+            ? (lmsSaved
+              ? 'Your progress and assessment score have been recorded in your LMS.'
+              : 'Your passing score hasn\u2019t been saved to the LMS yet. Check your connection and retry.')
             : 'Standalone preview: Progress is saved in this browser. Launch from your LMS to record completion and generate your certificate.';
 
         return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight', 'aria-label': 'Course completion summary' },
@@ -1784,7 +1793,15 @@
                   'Retake assessment',
                   h(G.Icon, { name: 'chevronRight', size: 18 })
                 ),
-                passed && ctx.completionRecord && ctx.completionRecord.issuedAt && ctx.completionRecord.certificateId && h(React.Fragment, null,
+                passed && !lmsSaved && h('button', {
+                  type: 'button',
+                  className: 'ed-launch-start ed-launch-start--yellow',
+                  onClick: function () { if (ctx.retryLMSSave) ctx.retryLMSSave(); }
+                },
+                  'Retry save',
+                  h(G.Icon, { name: 'rotateCcw', size: 18 })
+                ),
+                passed && lmsSaved && ctx.completionRecord && ctx.completionRecord.issuedAt && ctx.completionRecord.certificateId && h(React.Fragment, null,
                   !ctx.isLMSNameLocked && h('label', { className: 'cert-name-field' },
                     h('span', { className: 'sr-only' }, 'Full name for certificate'),
                     h('input', {

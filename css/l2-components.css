@@ -3450,3 +3450,58 @@
 [data-theme="dark"] .ed-flat-cover-img--light {
   display: none;
 }
+
+
+/* Video Transcript, Recovery & Mobile Quiz Artwork Cap */
+.ag-video-tr-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ag-video-locked-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--zone-amber-ink);
+  background: var(--zone-amber-soft);
+  border: 1px solid var(--zone-amber-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+
+.ag-video-transcript {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-primary);
+}
+
+.ag-video-transcript-body {
+  margin: 0 0 8px;
+}
+
+.ag-video-tr-disabled {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 640px) {
+  .ed-quiz-rail-art-wrap {
+    max-height: 110px;
+    padding: 8px;
+  }
+  .ed-quiz-rail-art {
+    max-height: 94px;
+    width: auto;
+  }
+}
