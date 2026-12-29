@@ -353,7 +353,9 @@
       render: function (G, h, ctx) {
         return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight' },
           h('div', { className: 'ed-midnight-top' },
-            h('img', { src: 'assets/flat/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
+            h(ctx.L2.AptaraLogo, { large: true }),
+            h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
+            h(ctx.L2.AIGovLogo, { large: true }),
             h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
             h('span', { className: 'ed-midnight-tag' }, 'Using AI the Aptara Way')
           ),
@@ -1744,7 +1746,9 @@
 
         return h('div', { className: 'ed-cover-wrap ed-cover-wrap--midnight', 'aria-label': 'Course completion summary' },
           h('div', { className: 'ed-midnight-top' },
-            h('img', { src: 'assets/flat/aptara-logo-reverse.svg', alt: 'Aptara', className: 'ed-launch-logo' }),
+            h(ctx.L2.AptaraLogo, { large: true }),
+            h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
+            h(ctx.L2.AIGovLogo, { large: true }),
             h('span', { className: 'ed-midnight-sep', 'aria-hidden': 'true' }),
             h('span', { className: 'ed-midnight-tag' }, 'Using AI the Aptara Way')
           ),
@@ -1760,7 +1764,7 @@
                     ? h(React.Fragment, null, 'Course', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'complete.'))
                     : h(React.Fragment, null, 'Not passed', h('br', null), h('span', { className: 'ed-launch-title-accent' }, 'yet.'))
               ),
-              h('p', { style: { margin: 0, fontSize: '18px', fontWeight: 700, color: '#FFFFFF' } }, 'AI Governance Training'),
+              h('p', { className: 'ed-completion-course-name' }, 'AI Governance Training'),
               h('p', { className: 'ed-launch-subtitle' }, statusMsg),
               h('div', { className: 'ed-launch-meta' },
                 isComplete && h(React.Fragment, null,
@@ -1771,7 +1775,7 @@
                 h('span', { className: 'ed-launch-dot', 'aria-hidden': 'true' }, '·'),
                 h('span', { className: 'ed-launch-plain-item' }, 'Estimated duration: 30 min')
               ),
-              h('div', { className: 'ed-launch-cta', style: { display: 'flex', flexWrap: 'wrap', gap: '12px' } },
+              h('div', { className: 'ed-launch-cta', style: { display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' } },
                 !isComplete && h('button', { type: 'button', className: 'ed-launch-start ed-launch-start--yellow', onClick: ctx.startAssessment },
                   'Go to assessment',
                   h(G.Icon, { name: 'chevronRight', size: 18 })
@@ -1780,9 +1784,35 @@
                   'Retake assessment',
                   h(G.Icon, { name: 'chevronRight', size: 18 })
                 ),
+                passed && ctx.completionRecord && ctx.completionRecord.issuedAt && ctx.completionRecord.certificateId && h(React.Fragment, null,
+                  !ctx.isLMSNameLocked && h('label', { className: 'cert-name-field' },
+                    h('span', { className: 'sr-only' }, 'Full name for certificate'),
+                    h('input', {
+                      type: 'text',
+                      className: 'cert-name-input',
+                      placeholder: 'Enter your full name for certificate',
+                      value: ctx.learnerName || '',
+                      onChange: function (e) { ctx.setLearnerName(e.target.value); },
+                      'aria-label': 'Full name for certificate'
+                    })
+                  ),
+                  h('button', {
+                    type: 'button',
+                    className: 'ed-launch-start ed-launch-start--yellow',
+                    disabled: !String(ctx.learnerName || '').trim(),
+                    onClick: function () { ctx.openCertificate(); }
+                  },
+                    'View / Download Certificate',
+                    h(G.Icon, { name: 'award', size: 18 })
+                  )
+                ),
+                passed && (!ctx.completionRecord || !ctx.completionRecord.issuedAt || !ctx.completionRecord.certificateId) && h('p', {
+                  className: 'cert-record-error',
+                  role: 'alert'
+                }, 'Completion date or certificate ID could not be resolved. Your passing score is saved; relaunch from your LMS or contact support.'),
                 h('button', {
                   type: 'button',
-                  className: passed ? 'ed-launch-start ed-launch-start--yellow' : 'ed-launch-secondary',
+                  className: 'ed-launch-secondary',
                   onClick: ctx.reviewCourse
                 },
                   'Review the course',

@@ -51,6 +51,8 @@
       <file href="vendor/react.production.min.js" />
       <file href="vendor/react-dom.production.min.js" />
       <file href="js/scorm.js" />
+      <file href="js/theme-transition.js" />
+      <file href="js/certificate.js" />
       <file href="js/l2-components.js" />
       <file href="js/course-data.js" />
       <file href="js/app.js" />

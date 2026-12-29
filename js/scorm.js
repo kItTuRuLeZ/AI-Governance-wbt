@@ -176,6 +176,27 @@
     } catch (e) { /* ignore */ }
   }
 
+  function getLearnerName() {
+    init();
+    var raw = '';
+    try {
+      if (api2004 && typeof api2004.GetValue === 'function') {
+        raw = api2004.GetValue('cmi.learner_name') || '';
+      } else if (api12 && typeof api12.LMSGetValue === 'function') {
+        raw = api12.LMSGetValue('cmi.core.student_name') || '';
+      }
+    } catch (e) { /* ignore */ }
+    raw = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!raw) return null;
+    if (raw.indexOf(',') !== -1) {
+      var parts = raw.split(',');
+      var last = (parts[0] || '').trim();
+      var first = parts.slice(1).join(' ').replace(/\s+/g, ' ').trim();
+      if (first && last) return first + ' ' + last;
+    }
+    return raw;
+  }
+
   window.addEventListener('beforeunload', finish);
   window.addEventListener('unload', finish);
 
@@ -187,6 +208,7 @@
     reportCompletion: reportCompletion,
     resetStatus: resetStatus,
     finish: finish,
+    getLearnerName: getLearnerName,
     getSCORMVersion: function () {
       if (api2004) return '2004';
       if (api12) return '1.2';

@@ -115,6 +115,39 @@
           : null)
     );
     var assessmentPassed = validPercent(passedAssessmentScore) && passedAssessmentScore >= Course.passMark;
+    var lmsLearnerName = Storage.getLearnerName ? Storage.getLearnerName() : null;
+    var [learnerName, setLearnerName] = useState(lmsLearnerName || (typeof saved.learnerName === 'string' ? saved.learnerName : ''));
+    var [completionRecord, setCompletionRecord] = useState(function () {
+      if (saved.completionRecord && saved.completionRecord.issuedAt && saved.completionRecord.certificateId) {
+        return saved.completionRecord;
+      }
+      return null;
+    });
+    function generateCertificateId(isoTimestamp) {
+      var year = String(new Date(isoTimestamp).getUTCFullYear() || new Date().getUTCFullYear());
+      var token = '';
+      try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          token = window.crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
+        } else if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          var arr = new Uint32Array(1);
+          window.crypto.getRandomValues(arr);
+          token = ('00000000' + arr[0].toString(16).toUpperCase()).slice(-8);
+        }
+      } catch (e) { /* fallback below */ }
+      if (!token) {
+        token = Math.random().toString(36).slice(2, 10).toUpperCase();
+      }
+      return 'APT-AIG-' + year + '-' + token;
+    }
+    function ensureCompletionRecord(existing) {
+      if (existing && existing.issuedAt && existing.certificateId) return existing;
+      var issuedAt = new Date().toISOString();
+      return {
+        issuedAt: issuedAt,
+        certificateId: generateCertificateId(issuedAt)
+      };
+    }
     var currentAttemptComplete = hasSubmittedAll(canonicalQuizIds, answers, Course.totalQuestions) && validPercent(score);
     var assessmentResult = assessmentPassed
       ? { status: 'passed', score: passedAssessmentScore, complete: true, isRetained: true }
@@ -152,9 +185,11 @@
         kcResponses: kcResponses,
         score: score,
         passedAssessmentScore: passedAssessmentScore,
+        completionRecord: completionRecord,
+        learnerName: learnerName,
         quizSeed: quizSeed
       });
-    }, [currentIndex, maxReachedIndex, completedScreens, videoCompletions, gateProgress, answers, kcResponses, score, passedAssessmentScore, quizSeed]);
+    }, [currentIndex, maxReachedIndex, completedScreens, videoCompletions, gateProgress, answers, kcResponses, score, passedAssessmentScore, completionRecord, learnerName, quizSeed]);
 
     // Sync theme changes made by ThemeToggle into localStorage
     useEffect(function () {
@@ -374,7 +409,10 @@
       // Only publish the assessment result to the LMS after every canonical question
       // has a submitted boolean response.
       if (hasSubmittedAll(canonicalIds, next, total)) {
-        if (pct >= Course.passMark) setPassedAssessmentScore(pct);
+        if (pct >= Course.passMark) {
+          setPassedAssessmentScore(pct);
+          setCompletionRecord(function (prev) { return ensureCompletionRecord(prev); });
+        }
         Storage.reportCompletion(pct, Course.passMark);
       }
       markScreenComplete();
@@ -553,17 +591,35 @@
       answers: answers,
       kcResponses: kcResponses,
       score: assessmentResult.score,
+      completionRecord: completionRecord,
+      learnerName: learnerName,
+      setLearnerName: function (val) { setLearnerName(String(val || '')); },
+      isLMSNameLocked: Boolean(lmsLearnerName),
+      openCertificate: function (overrideName) {
+        if (!assessmentPassed || !window.AIGovCertificate) return;
+        var activeRecord = completionRecord;
+        if (!activeRecord || !activeRecord.issuedAt || !activeRecord.certificateId) return;
+        var nameToUse = String(overrideName != null ? overrideName : learnerName).replace(/\s+/g, ' ').trim();
+        window.AIGovCertificate.openCertificateModal({
+          learnerName: nameToUse,
+          issuedAt: activeRecord.issuedAt,
+          certificateId: activeRecord.certificateId
+        });
+      },
       L2: window.AIGovL2
     };
 
     return h('div', { className: 'ag-shell' + (isMidnight ? ' ag-shell--cover' : '') },
+      isMidnight && h('div', { className: 'ag-cover-theme-slot' },
+        h(G.ThemeToggle, null)
+      ),
       !isMidnight && h('header', { className: 'ag-topbar' },
         h('div', { className: 'ag-topbar-left' },
           h('div', { className: 'ag-aptara-lockup' },
             h(ctx.L2.AptaraLogo, null)
           ),
           h('span', { className: 'ag-aptara-divider', 'aria-hidden': 'true' }),
-          h('span', { className: 'ag-topbar-course' }, Course.title)
+          h(ctx.L2.AIGovLogo, null)
         ),
 
         h('div', { className: 'ag-topbar-center' },

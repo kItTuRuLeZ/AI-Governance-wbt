@@ -43,22 +43,88 @@
   }
 
   /* ---------- ThemeToggle ---------- */
+  var themeToggleSeq = 0;
   function ThemeToggle(p) {
-    var initial = p.theme || (document.documentElement.getAttribute('data-theme') || 'light');
-    var s = useState(initial), theme = s[0], setTheme = s[1];
+    var getCur = function () {
+      return window.AIGovTheme ? window.AIGovTheme.getTheme() : (document.documentElement.getAttribute('data-theme') || 'light');
+    };
+    var s = useState(p && p.theme ? p.theme : getCur()), theme = s[0], setTheme = s[1];
+    var btnRef = React.useRef(null);
+    var maskIdRef = React.useRef('ag-tm-' + (++themeToggleSeq));
+
+    React.useEffect(function () {
+      function onSync(e) {
+        var next = (e && e.detail && e.detail.theme) || getCur();
+        setTheme(next);
+        if (p && p.onChange) p.onChange(next);
+      }
+      window.addEventListener('aigov:themechange', onSync);
+      return function () { window.removeEventListener('aigov:themechange', onSync); };
+    }, []);
+
     function flip() {
-      var next = theme === 'dark' ? 'light' : 'dark';
-      setTheme(next);
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('aigov.theme', next); } catch (e) {}
-      if (p.onChange) p.onChange(next);
+      if (window.AIGovTheme && typeof window.AIGovTheme.toggle === 'function') {
+        window.AIGovTheme.toggle(btnRef.current);
+      } else {
+        var next = theme === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('aigov.theme', next); } catch (e) {}
+        if (p && p.onChange) p.onChange(next);
+      }
     }
+
     var dark = theme === 'dark';
-    return h('button', { type: 'button', className: 'ag-toggle', role: 'switch', 'aria-checked': dark, 'aria-label': 'Switch to ' + (dark ? 'light' : 'dark') + ' mode', onClick: flip },
-      h('span', { className: 'ag-toggle-knob', 'aria-hidden': 'true' },
-        h(Icon, { name: 'moon', size: 16, className: 'ag-toggle-moon' }),
-        h(Icon, { name: 'sun', size: 16, className: 'ag-toggle-sun' })),
-      h('span', { className: 'ag-toggle-text' }, dark ? 'Light' : 'Dark'));
+    var q = dark ? 1 : 0;
+    var discFill = dark ? '#0A2C47' : '#FFFFFF';
+    var rimStroke = dark ? '#00A99D' : '#D0E1E6';
+    var glyphColor = dark ? '#62F0D0' : '#C66F00';
+    var sunR = (4.7 + 3.8 * q).toFixed(2);
+    var cutX = (17 + 14 - 10 * q).toFixed(2);
+    var rayOp = dark ? '0' : '1';
+    var rayRot = dark ? '77.35' : '0';
+    var rayOuter = dark ? '7.50' : '9.50';
+
+    var rayLines = [];
+    for (var i = 0; i < 8; i++) {
+      var ang = (i * Math.PI) / 4;
+      rayLines.push(h('line', {
+        key: i,
+        x1: (17 + 7 * Math.cos(ang)).toFixed(2),
+        y1: (17 + 7 * Math.sin(ang)).toFixed(2),
+        x2: (17 + Number(rayOuter) * Math.cos(ang)).toFixed(2),
+        y2: (17 + Number(rayOuter) * Math.sin(ang)).toFixed(2),
+        stroke: glyphColor,
+        strokeWidth: '1.6',
+        strokeLinecap: 'round'
+      }));
+    }
+
+    return h('button', {
+      ref: btnRef,
+      type: 'button',
+      className: 'ag-theme-btn',
+      'aria-label': dark ? 'Switch to light mode' : 'Switch to dark mode',
+      onClick: flip
+    },
+      h('svg', {
+        viewBox: '0 0 34 34',
+        width: 34,
+        height: 34,
+        className: 'ag-theme-svg',
+        'aria-hidden': 'true'
+      },
+        h('defs', null,
+          h('mask', { id: maskIdRef.current },
+            h('rect', { x: 0, y: 0, width: 34, height: 34, fill: '#FFFFFF' }),
+            h('circle', { 'data-ag-cut': '1', cx: cutX, cy: 13, r: 8, fill: '#000000' })
+          )
+        ),
+        h('circle', { 'data-ag-disc': '1', cx: 17, cy: 17, r: 16.5, fill: discFill, stroke: rimStroke, strokeWidth: 1 }),
+        h('g', { 'data-ag-rays': '1', opacity: rayOp, transform: 'rotate(' + rayRot + ' 17 17)' }, rayLines),
+        h('circle', { 'data-ag-sun': '1', cx: 17, cy: 17, r: sunR, fill: glyphColor, mask: 'url(#' + maskIdRef.current + ')' })
+      )
+    );
   }
 
   /* ---------- ProgressBar ---------- */

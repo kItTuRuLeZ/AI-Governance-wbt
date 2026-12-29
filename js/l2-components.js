@@ -737,6 +737,15 @@
     );
   }
 
+  /* ---------- AIGovLogo (Light / Dark SVG switcher) ---------- */
+  function AIGovLogo(p) {
+    var cls = 'ag-aigov-img' + (p && p.large ? ' ag-aigov-img--lg' : '');
+    return h('span', { className: 'ag-aigov-lockup' },
+      h('img', { src: 'assets/flat/ai-governance-horizontal-on-white.svg', alt: 'AI Governance Training', className: cls + ' ag-aptara-img--light' }),
+      h('img', { src: 'assets/flat/ai-governance-horizontal-on-navy.svg', alt: 'AI Governance Training', className: cls + ' ag-aptara-img--dark' })
+    );
+  }
+
   /* ---------- DecisionFlow (Interactive 6-Step Appendix A Explorer) ---------- */
   function DecisionFlow(p) {
     var steps = p.steps || [];
@@ -1237,6 +1246,7 @@
     VideoPlaceholder: VideoPlaceholder,
     MultiKnowledgeCheck: MultiKnowledgeCheck,
     AptaraLogo: AptaraLogo,
+    AIGovLogo: AIGovLogo,
     DecisionFlow: DecisionFlow,
     RiskSimulator: RiskSimulator,
     SimToolbarControls: SimToolbarControls,

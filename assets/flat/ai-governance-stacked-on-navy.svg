@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" style="fill: #0a2c47;"/>
+  <g id="AI_Governance_Logo" data-name="AI Governance Logo">
+    <rect x="0" y="0" width="1920" height="1080" style="fill: #0a2c47;"/>
+    <g id="AI">
+      <path d="M597.3,771q48-9,99-102c84-56,173.8-86.7,295.8-102.7C845.1,638.3,786.3,795,597.3,771Z" style="fill: #62f0d0;"/>
+      <path d="M1209.3,441h192v189q0,96-81,129l-108-54L1209.3,441Z" style="fill: #00a99d;"/>
+      <path d="M531.3,630l240-414c57-99,198-99,258,3l168,288V243c0-56.3,45.7-102,102-102s102,45.7,102,102v225q0,105-105,105h-75l75,141q18,33,42,36-33,27-93,27h-63q-81,0-123-75l-168-339-204,357C624.3,831,474.3,747,531.3,630Z" style="fill: #fff;"/>
+    </g>
+    <text transform="translate(451.16 930.7)" style="fill: #fff; font-family: Poppins-ExtraBold, Poppins; font-size: 160px; font-weight: 700;"><tspan x="0" y="0">Governance</tspan></text>
+  </g>
+</svg>
