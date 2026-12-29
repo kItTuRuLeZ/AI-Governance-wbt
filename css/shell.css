@@ -958,3 +958,14 @@ body {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+
+/* Coastal Glow — inner course stage only */
+@media screen and (forced-colors: none) {
+  [data-theme="light"] .ag-shell-stage:not(.ag-shell-stage--cover) {
+    background: radial-gradient(ellipse 68% 95% at 100% 0%,#A8F1DF,transparent 78%),radial-gradient(ellipse 76% 95% at 0% 100%,#BCDDF9,transparent 75%),#F4FAFC;
+  }
+  [data-theme="dark"] .ag-shell-stage:not(.ag-shell-stage--cover) {
+    background: radial-gradient(ellipse 68% 95% at 100% 0%,#06565A,transparent 78%),radial-gradient(ellipse 76% 95% at 0% 100%,#143D66,transparent 75%),#071929;
+  }
+}
