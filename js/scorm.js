@@ -242,13 +242,37 @@
             ch: item.chosen !== undefined ? item.chosen : undefined,
             p: item.placements !== undefined ? item.placements : undefined,
             a: item.attempts !== undefined ? item.attempts : undefined,
-            s: item.submitted ? 1 : 0
+            s: item.submitted ? 1 : 0,
+            f: item.feedbackShown ? 1 : 0
           };
         }
       });
       trimmed.kcResponses = slimKc;
     }
     return JSON.stringify(trimmed);
+  }
+
+  function expandCompactState(state) {
+    if (!state || !state.kcResponses || typeof state.kcResponses !== 'object') return state;
+    var expanded = {};
+    Object.keys(state.kcResponses).forEach(function (k) {
+      var item = state.kcResponses[k];
+      if (!item || typeof item !== 'object') return;
+      if (item.p !== undefined || item.c !== undefined || item.ch !== undefined || typeof item.s === 'number') {
+        expanded[k] = {
+          choice: item.c,
+          chosen: item.ch,
+          placements: item.p,
+          attempts: typeof item.a === 'number' ? item.a : 0,
+          submitted: Boolean(item.s),
+          feedbackShown: Boolean(item.f)
+        };
+      } else {
+        expanded[k] = item;
+      }
+    });
+    state.kcResponses = expanded;
+    return state;
   }
 
   function reconcileSavedPass(parsed) {
@@ -324,7 +348,7 @@
             throw new Error('Malformed suspend_data object');
           }
           writeBlockedReason = null;
-          var merged = Object.assign({}, defaultState, parsed);
+          var merged = expandCompactState(Object.assign({}, defaultState, parsed));
           var mismatch = reconcileSavedPass(merged);
           if (mismatch) merged._reconcileConflict = true;
           emitStatus();
@@ -593,6 +617,9 @@
     init: init,
     loadState: loadState,
     saveState: saveState,
+    setPendingSnapshot: function (state) {
+      if (!writeBlockedReason && state) pendingSnapshot = state;
+    },
     saveTheme: saveTheme,
     reportCompletion: reportCompletion,
     flushPending: flushPending,

@@ -3509,69 +3509,200 @@
 
 /* Desktop Spacing Refinements for Screens 02, 03, 05, 07, 08, 11, 13, 15 */
 @media (min-width: 1024px) {
+  .ag-shell-stage:has([data-screen-id="s14-incidents"]),
+  .ag-shell-stage:has([data-screen-id="s06-six-step"]),
+  .ag-shell-stage:has([data-screen-id="s12-quality-ip"]),
+  .ag-shell-stage:has([data-screen-id="s04-zones-sort"]),
+  .ag-shell-stage:has([data-screen-id="s02-why-who"]),
+  .ag-shell-stage:has([data-screen-id="s10-client-data"]) {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .ag-shell-stage:has([data-screen-id="s07-next-exceptions"]) {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
   [data-screen-id="s14-incidents"],
   [data-screen-id="s06-six-step"],
   [data-screen-id="s12-quality-ip"],
   [data-screen-id="s07-next-exceptions"],
   [data-screen-id="s04-zones-sort"],
   [data-screen-id="s02-why-who"],
-  [data-screen-id="s01-welcome"],
   [data-screen-id="s10-client-data"] {
+    gap: 10px;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-screenhead,
+  [data-screen-id="s06-six-step"] .ag-screenhead,
+  [data-screen-id="s12-quality-ip"] .ag-screenhead,
+  [data-screen-id="s07-next-exceptions"] .ag-screenhead,
+  [data-screen-id="s04-zones-sort"] .ag-screenhead,
+  [data-screen-id="s02-why-who"] .ag-screenhead,
+  [data-screen-id="s10-client-data"] .ag-screenhead {
+    margin-bottom: 0;
+    gap: 4px;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-incident-strip {
+    padding: 10px 16px;
+    gap: 6px;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-incident-roles {
+    gap: 8px;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-stepper--icons {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-stepper-art,
+  [data-screen-id="s14-incidents"] .ag-incident-art {
+    max-height: 62px;
+    width: auto;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-step-item {
+    padding: 5px 10px;
+  }
+
+  [data-screen-id="s14-incidents"] .ag-incident-details {
+    padding: 6px 14px;
+  }
+
+  [data-screen-id="s06-six-step"] .ag-tablist {
+    margin-bottom: 6px;
+  }
+
+  [data-screen-id="s06-six-step"] .ag-sim-qpanel,
+  [data-screen-id="s06-six-step"] .ag-sim-verdict {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  [data-screen-id="s06-six-step"] .ag-sim-radio-list {
+    gap: 6px;
+  }
+
+  [data-screen-id="s06-six-step"] .ag-sim-radio-row {
+    padding: 8px 12px;
+  }
+
+  [data-screen-id="s06-six-step"] .ag-sim-qfoot {
+    padding-top: 6px;
+  }
+
+  [data-screen-id="s06-six-step"] .ag-official-bar {
+    padding: 8px 14px;
+  }
+
+  [data-screen-id="s12-quality-ip"] > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  [data-screen-id="s12-quality-ip"] .ed-explorer {
     gap: 12px;
   }
 
-  [data-screen-id="s14-incidents"] .ag-screen-head,
-  [data-screen-id="s06-six-step"] .ag-screen-head,
-  [data-screen-id="s12-quality-ip"] .ag-screen-head,
-  [data-screen-id="s07-next-exceptions"] .ag-screen-head,
-  [data-screen-id="s04-zones-sort"] .ag-screen-head,
-  [data-screen-id="s02-why-who"] .ag-screen-head,
-  [data-screen-id="s10-client-data"] .ag-screen-head {
-    margin-bottom: 4px;
+  [data-screen-id="s12-quality-ip"] .ed-explorer-rail {
+    gap: 6px;
   }
 
-  [data-screen-id="s14-incidents"] .ed-incident-banner {
-    padding: 14px 18px;
-    gap: 10px;
-  }
-
-  [data-screen-id="s14-incidents"] .ag-timeline {
-    gap: 10px;
-  }
-
-  [data-screen-id="s14-incidents"] .ag-timeline-step,
-  [data-screen-id="s14-incidents"] .ed-panel {
-    padding: 12px 16px;
-  }
-
-  [data-screen-id="s06-six-step"] .ed-sim-q {
-    padding: 10px 14px;
-  }
-
-  [data-screen-id="s06-six-step"] .ed-explorer-detail,
-  [data-screen-id="s06-six-step"] .ed-sim-verdict {
-    padding: 14px 18px;
-  }
-
-  [data-screen-id="s12-quality-ip"] .ag-acc-trigger {
-    padding: 12px 16px;
-  }
-
-  [data-screen-id="s12-quality-ip"] .ag-acc-panel {
-    padding: 12px 16px;
-  }
-
-  [data-screen-id="s04-zones-sort"] .ag-dnd {
-    gap: 10px;
-  }
-
-  [data-screen-id="s04-zones-sort"] .ag-dnd-bank,
-  [data-screen-id="s04-zones-sort"] .ag-dnd-zone {
+  [data-screen-id="s12-quality-ip"] .ed-explorer-item {
     padding: 10px 12px;
   }
 
-  [data-screen-id="s07-next-exceptions"] .ed-case-panel,
-  [data-screen-id="s10-client-data"] .ed-step-detail {
+  [data-screen-id="s12-quality-ip"] .ed-explorer-detail {
+    padding: 14px 18px;
+    gap: 8px;
+  }
+
+  [data-screen-id="s12-quality-ip"] .ed-chain {
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  [data-screen-id="s12-quality-ip"] .ed-chain-node {
+    padding: 8px 10px;
+  }
+
+  [data-screen-id="s07-next-exceptions"] {
+    gap: 10px;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-screenhead-lead {
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-grid-3,
+  [data-screen-id="s07-next-exceptions"] .ag-grid-2 {
+    gap: 10px;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-zone-card {
+    padding: 8px 14px !important;
+    gap: 2px !important;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-callout {
+    padding: 8px 14px;
+    gap: 3px;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-callout p,
+  [data-screen-id="s07-next-exceptions"] .ag-callout li {
+    line-height: 1.35;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-zone-list {
+    gap: 2px;
+    line-height: 1.32;
+  }
+
+  [data-screen-id="s07-next-exceptions"] .ag-tablist {
+    margin-bottom: 6px;
+  }
+
+  [data-screen-id="s04-zones-sort"] .ag-dnd {
+    gap: 8px;
+  }
+
+  [data-screen-id="s04-zones-sort"] .ag-dnd-bank {
+    padding: 8px 10px;
+    min-height: 0;
+  }
+
+  [data-screen-id="s04-zones-sort"] .ag-dnd-zone {
+    padding: 10px 12px;
+    min-height: 150px;
+  }
+
+  [data-screen-id="s04-zones-sort"] .ag-dnd-zone-art {
+    width: 34px;
+    height: 34px;
+  }
+
+  [data-screen-id="s02-why-who"] .ag-scope-screen {
+    gap: 12px;
+  }
+
+  [data-screen-id="s02-why-who"] .ag-scope-panel {
+    padding: 16px 20px;
+    gap: 12px;
+  }
+
+  [data-screen-id="s02-why-who"] .ag-flip-btn {
+    padding: 12px 14px;
+    min-height: 0;
+  }
+
+  [data-screen-id="s10-client-data"] .ag-stepper--art {
     padding: 14px 18px;
   }
 }

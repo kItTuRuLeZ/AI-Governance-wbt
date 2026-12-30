@@ -319,9 +319,9 @@
           });
         }
         // Practice starts fresh on entry; earned completion remains separate.
-        if (target.topicId !== 't10') {
-          var responseId = target.id === 's04-zones-sort' ? 'sort-l3' :
-            (target.type === 'check' ? target.checkId : null);
+        // Preserve in-progress and saved Zone Sorting placements across Back/Return.
+        if (target.topicId !== 't10' && target.id !== 's04-zones-sort') {
+          var responseId = target.type === 'check' ? target.checkId : null;
           if (responseId) {
             setKcResponses(function (prev) {
               var next = Object.assign({}, prev);
@@ -405,6 +405,23 @@
       setKcResponses(function (prev) {
         var next = Object.assign({}, prev);
         next[qId] = response;
+        if (!recoveryRequired && Storage.setPendingSnapshot) {
+          Storage.setPendingSnapshot({
+            v: 2,
+            currentIndex: currentIndex,
+            maxReachedIndex: maxReachedIndex,
+            completedScreens: completedScreens,
+            videoCompletions: videoCompletions,
+            gateProgress: gateProgress,
+            answers: answers,
+            kcResponses: next,
+            score: score,
+            passedAssessmentScore: passedAssessmentScore,
+            completionRecord: completionRecord,
+            learnerName: learnerName,
+            quizSeed: quizSeed
+          });
+        }
         return next;
       });
     }

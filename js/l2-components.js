@@ -226,6 +226,7 @@
     var suppressClickRef = useRef(0);
     var bankRef = useRef(null);
     var liveState = useState(''), liveMsg = liveState[0], setLiveMsg = liveState[1];
+    var latestPlacements = useRef(placements);
 
     var unplaced = items.filter(function (it) { return !placements[it.id]; });
     var allPlaced = unplaced.length === 0 && items.length > 0;
@@ -246,21 +247,26 @@
       if (!itemId || submitted) return;
       var itemObj = items.filter(function (item) { return item.id === itemId; })[0];
       if (!itemObj) return;
+      var removing = zoneId == null || zoneId === '';
+      if (!removing && !zones.some(function (z) { return z.id === zoneId; })) return;
+
+      var prev = latestPlacements.current || {};
+      if (removing ? !Object.prototype.hasOwnProperty.call(prev, itemId) : prev[itemId] === zoneId) return;
+
+      var nextPlacements = Object.assign({}, prev);
+      if (removing) {
+        delete nextPlacements[itemId];
+      } else {
+        nextPlacements[itemId] = zoneId;
+      }
+
+      latestPlacements.current = nextPlacements;
       setSubmitted(false);
-      var nextPlacements;
-      setPlacements(function (prev) {
-        nextPlacements = Object.assign({}, prev);
-        if (zoneId) {
-          nextPlacements[itemId] = zoneId;
-        } else {
-          delete nextPlacements[itemId];
-        }
-        return nextPlacements;
-      });
+      setPlacements(nextPlacements);
       setSelectedId(null);
       if (p.onPlacementChange) p.onPlacementChange(nextPlacements);
-      var nextPlaced = Object.keys(nextPlacements || {}).length;
-      if (zoneId) {
+      var nextPlaced = Object.keys(nextPlacements).length;
+      if (!removing) {
         var zObj = zones.filter(function (z) { return z.id === zoneId; })[0];
         setLiveMsg(itemObj.label + ' placed in ' + (zObj ? zObj.title : zoneId) + '. ' + nextPlaced + ' of ' + items.length + ' placed.');
       } else {
@@ -308,17 +314,20 @@
     }
 
     function check() {
-      if (!allPlaced || submitted) return;
+      var curMap = latestPlacements.current || placements;
+      var curAllPlaced = items.length > 0 && items.every(function (it) { return Boolean(curMap[it.id]); });
+      if (!curAllPlaced || submitted) return;
       setSubmitted(true);
-      var allRight = items.every(function (it) { return placements[it.id] === it.zone; });
+      var allRight = items.every(function (it) { return curMap[it.id] === it.zone; });
       var nextAttempts = attempts + 1;
       var done = allRight || nextAttempts >= 2;
       setAttempts(nextAttempts);
-      if (p.onAttempt) p.onAttempt(placements, nextAttempts, done, true);
+      if (p.onAttempt) p.onAttempt(curMap, nextAttempts, done, true);
       if (done && p.onComplete) p.onComplete(allRight);
     }
 
     function reset() {
+      latestPlacements.current = {};
       setPlacements({});
       setSelectedId(null);
       setOverZone(null);

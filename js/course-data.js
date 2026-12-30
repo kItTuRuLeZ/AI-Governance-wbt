@@ -716,9 +716,10 @@
             initialAttempts: ((ctx.kcResponses || {})['sort-l3'] || {}).attempts,
             initialSubmitted: ((ctx.kcResponses || {})['sort-l3'] || {}).feedbackShown,
             onPlacementChange: function (placements) {
+              if (!placements || typeof placements !== 'object') return;
               var cur = (ctx.kcResponses || {})['sort-l3'] || {};
               ctx.updateKCResponse('sort-l3', {
-                placements: placements,
+                placements: Object.assign({}, placements),
                 attempts: cur.attempts || 0,
                 submitted: false,
                 feedbackShown: false
