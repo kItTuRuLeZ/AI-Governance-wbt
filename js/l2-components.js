@@ -638,37 +638,8 @@
             style: { fontFamily: 'var(--font-mono)', fontSize: '13px', color: 'var(--ink-muted)' }
           }, p.meta)
         ),
-      h('div', { className: 'ag-video-meta-bar' },
-        h('span', { className: 'ag-video-status-pill is-' + status, role: 'status', 'aria-live': 'polite' },
-          h(G.Icon, { name: status === 'completed' ? 'check' : (status === 'unavailable' ? 'alert' : 'play'), size: 12 }),
-          statusLabel
-        ),
-        p.duration && h('span', { className: 'ag-video-duration' },
-          h(G.Icon, { name: 'clock', size: 12 }),
-          p.duration
-        ),
-        p.transcript && h('button', {
-          type: 'button',
-          className: 'ag-video-tr-btn',
-          'aria-expanded': transcriptOpen,
-          onClick: function () { setTranscriptOpen(function (v) { return !v; }); }
-        }, transcriptOpen ? 'Hide transcript' : 'Transcript')
-      ),
       status === 'unavailable' && h('p', { className: 'ag-video-locked-note', role: 'status', 'aria-live': 'polite' },
-        'The video couldn\u2019t load. Select Retry player or read the transcript. If playback remains unavailable, contact your training team for help completing this lesson.'
-      ),
-      transcriptOpen && p.transcript && h('div', { className: 'ag-video-transcript', role: 'region', 'aria-label': (p.title || 'Video') + ' transcript' },
-        h('p', { className: 'ag-video-transcript-body' }, p.transcript),
-        h('div', { className: 'ag-video-transcript-gate' },
-          p.allowTranscriptCompletion
-            ? h('button', {
-              type: 'button',
-              className: 'ag-btn ag-btn-secondary',
-              disabled: status === 'completed',
-              onClick: function () { if (onCompleteRef.current) onCompleteRef.current(); }
-            }, status === 'completed' ? 'Completed' : 'Confirm transcript review')
-            : h('span', { className: 'ag-video-tr-disabled' }, 'Alternative completion via transcript requires policy owner approval.')
-        )
+        'The video couldn\u2019t load. Select Retry player. If playback remains unavailable, contact your training team for help completing this lesson.'
       )
     );
   }
